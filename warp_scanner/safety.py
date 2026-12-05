@@ -109,13 +109,27 @@ def _forbidden(name: str) -> bool:
     return lower in FORBIDDEN_DIRS or any(word in lower for word in ("whatsapp", "telegram", "messenger", "signal", "dcim"))
 
 
-def _executor_folders(signatures: dict) -> set[str]:
-    folders = {"autoexec", "workspace", "scripts"}
+def _signature_executor_folders(signatures: dict) -> set[str]:
+    folders = set()
+    strong_context = {"executor", "inject", "loader", "exploit"}
     for entry in signatures.get("entries", []):
+        context = {re.sub(r"[^a-z0-9]+", "", token.casefold())
+                   for token in entry.get("tokens_contextuais", [])
+                   if isinstance(token, str)}
+        if not context & strong_context:
+            continue
         for folder in entry.get("pastas", []):
-            if "/" not in folder and "\\" not in folder and folder not in {".", ".."} and not _forbidden(folder):
-                folders.add(folder.casefold())
+            if not isinstance(folder, str) or "/" in folder or "\\" in folder or folder in {".", ".."} or _forbidden(folder):
+                continue
+            compact = re.sub(r"[^a-z0-9]+", "", folder.casefold())
+            if any(token and token in compact for token in context & strong_context):
+                folders.add(compact)
     return folders
+
+
+def _executor_folders(signatures: dict) -> set[str]:
+    # Não percorre diretórios com nomes de marca genéricos, como "Codex".
+    return {"autoexec", "workspace", "scripts"} | _signature_executor_folders(signatures)
 
 
 def iter_allowed_files(storage: Path, signatures: dict, max_files: int = 2000,
@@ -130,10 +144,7 @@ def iter_allowed_files(storage: Path, signatures: dict, max_files: int = 2000,
     root = Path(os.path.abspath(storage))
     deadline = time.monotonic() + max(0.01, max_seconds)
     folders = {re.sub(r"[^a-z0-9]+", "", folder.casefold()) for folder in _executor_folders(signatures)}
-    signature_folders = {re.sub(r"[^a-z0-9]+", "", folder.casefold()) for entry in signatures.get("entries", [])
-                         for folder in entry.get("pastas", [])
-                         if isinstance(folder, str) and "/" not in folder and "\\" not in folder
-                         and folder not in {".", ".."} and not _forbidden(folder)}
+    signature_folders = _signature_executor_folders(signatures)
     stats.setdefault("candidate_folders", [])
     packages = {p for e in signatures.get("entries", []) for p in e.get("pacotes", [])
                 if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+", p)}

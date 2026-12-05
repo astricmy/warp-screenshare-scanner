@@ -306,7 +306,7 @@ def collect(ctx):
         maps, maps_cap, failed = _proc_metadata(ctx, pid, "maps", 2 * 1024 * 1024)
         if maps and maps.ok:
             paths, observed, incomplete = inspect_maps(maps.text)
-            mapped_executors.extend(executor_maps(maps.text, ctx.signatures.get("entries", [])))
+            mapped_executors.extend(executor_maps(maps.text, getattr(ctx, "signatures", {}).get("entries", [])))
             if ctx.consent.get("frida_probe"):
                 mapped_frida.update(frida_mapped_libraries(maps.text))
             maps_incomplete |= incomplete

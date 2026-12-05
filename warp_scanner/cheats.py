@@ -18,11 +18,14 @@ def contextual_match(name, entry):
         value = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", str(value))
         return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
 
-    text = words(name)
+    raw_name = str(name)
+    text = words(raw_name)
+    basename = words(re.split(r"[/\\]", raw_name)[-1])
     labels = [entry.get("nome", "")] + entry.get("rotulos", []) + entry.get("pastas", [])
     brands = [words(label) for label in labels if isinstance(label, str) and len(label) >= 3]
     context = [words(token) for token in entry.get("tokens_contextuais", []) if isinstance(token, str) and len(token) >= 3]
-    file_context = str(name).casefold().endswith((".apk", ".xapk", ".apks", ".zip", ".so", ".obb"))
+    file_context = (raw_name.casefold().endswith((".apk", ".xapk", ".apks", ".zip", ".so", ".obb"))
+                    or basename.endswith(" apk"))
     for brand in brands:
         if not brand:
             continue
@@ -31,16 +34,22 @@ def contextual_match(name, entry):
         pattern = r"(?<!\w)" + brand_pattern + r"(?!\w)"
         if not re.search(pattern, text):
             continue
+        # Uma extensão sozinha não transforma um nome genérico em evidência:
+        # "Example.apk" pode ser analisado, "SomeExample.apk" não.
+        file_brand_match = bool(file_context and re.match(r"^" + brand_pattern + r"(?!\w)", basename))
         # Contexto pode estar incorporado ao alias ou colado no identificador
         # do pacote (por exemplo, com.deltaexecutor).
         intrinsic_context = any(token in brand.split() for token in context)
-        separate_context = any(re.search(r"(?<!\w)" + re.escape(token) + r"(?!\w)", text) for token in context)
+        separate_context = any(token != "apk" and re.search(r"(?<!\w)" + re.escape(token) + r"(?!\w)", text)
+                               for token in context)
         joined_context = any(
-            re.search(r"(?<!\w)" + brand_pattern + r"\s*" + re.escape(token) + r"(?!\w)", text)
-            or re.search(r"(?<!\w)" + re.escape(token) + r"\s*" + brand_pattern + r"(?!\w)", text)
+            token != "apk" and (
+                re.search(r"(?<!\w)" + brand_pattern + r"\s*" + re.escape(token) + r"(?!\w)", text)
+                or re.search(r"(?<!\w)" + re.escape(token) + r"\s*" + brand_pattern + r"(?!\w)", text)
+            )
             for token in context
         )
-        if file_context or intrinsic_context or separate_context or joined_context:
+        if file_brand_match or intrinsic_context or separate_context or joined_context:
             return True
     return False
 
