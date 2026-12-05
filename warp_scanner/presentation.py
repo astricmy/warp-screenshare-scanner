@@ -66,7 +66,8 @@ def facts(findings):
     clipboard = [f for f in findings if f.get("category") == "clipboard" and f["level"] in LEVELS]
     patterns = {p for f in clipboard for p in f["evidence"].get("padroes", []) if isinstance(p, str)}
     downloads = [f for f in findings if f.get("module") == "M5" and f.get("category") == "download"]
-    signals = [f for f in findings if f.get("module") == "M11" and f.get("level") in LEVELS[:2]]
+    # Observações M11 não são prova de desvio de tráfego e nunca viram alerta vermelho.
+    signals = [f for f in findings if f.get("module") == "M11" and f.get("level") in LEVELS]
     return {
         "counts": {level: counts[level] for level in LEVELS},
         "clipboard": len(patterns) or len(clipboard),
@@ -130,7 +131,7 @@ def proxy_result(report, s):
     if s["network_alert"]:
         place = re.search(r"rede salva #([0-9]{1,4})", s.get("network_place", ""))
         note = f" (rede salva #{place[1]})" if place else ""
-        return "🚨 **True** — " + span(s["network_alert"], 74-units(note)) + note
+        return "ℹ️ **Observado** — " + span(s["network_alert"], 62-units(note)) + note + "; não comprova tráfego do Roblox"
     net = module(report, "M11")
     # Conexões/sites inacessíveis, CAs ocultas ou sondas recusadas não são um negativo verificado.
     observation = net.get("data", {})

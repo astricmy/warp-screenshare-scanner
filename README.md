@@ -14,17 +14,17 @@ python scan.py --test --plain
 
 No celular, instale o Termux e o aplicativo complementar Termux:API pela mesma fonte. O pacote de terminal `termux-api` e o aplicativo Android correspondente são necessários para usar o clipboard pelo Termux. [Instalação oficial do Termux](https://github.com/termux/termux-app#installation) · [Termux:API](https://github.com/termux/termux-api)
 
-Com o release `v0.3.1` disponível, esta linha instala o comando `warp-scan` no Termux:
+Quando o release `v0.3.2` for publicado, esta linha instala o comando `warp-scan` no Termux:
 
 ```sh
-pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.1/install.sh | bash
+pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.2/install.sh | bash
 ```
 
 Para inspecionar o instalador primeiro:
 
 ```sh
 pkg install -y curl
-curl -fsSLo install.sh https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.1/install.sh
+curl -fsSLo install.sh https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.2/install.sh
 less install.sh
 bash install.sh
 warp-scan --test
@@ -58,6 +58,12 @@ A instalação padrão inclui `aapt` para identificar o aplicativo no manifesto 
 | `--direct` | Modo de bancada, requer `WARP_WEBHOOK_URL` no ambiente |
 
 ## Cobertura e interpretação
+
+M3 compara os nomes e caminhos de APKs/bibliotecas acessíveis e, com consentimento próprio, identificadores de pacotes de terceiros via ADB. O relatório envia só candidatos que casam com marca e contexto. Um nome não confirma instalação ou execução. A busca não alcança nomes de apps aleatórios, áreas privadas protegidas ou conteúdo fora das pastas autorizadas.
+
+M7 pode examinar nomes de bibliotecas executáveis mapeadas no processo do Roblox e, com consentimento e quando o Android permite, nomes em `/proc/modules`. A checagem do kernel é somente leitura, exige root ou ADB com acesso e não lê memória bruta, `/dev/mem` ou `dmesg`. Um módulo ausente da lista não significa que não exista código embutido ou oculto.
+
+Todos os domínios e aliases fornecidos para executores permanecem não validados. Alguns sites se apresentam como páginas de Delta, Arceus X, Evon, Vega X, Trigon, Hydrogen ou outros, mas sites espelho e cópias tornam impossível autenticar uma origem só pela marca. Histórico e nomes geram pista local com score zero; hashes, assinaturas e conteúdo precisam de referências verificadas antes de qualquer classificação mais forte.
 
 | Modo | Acesso possível | Quando uma consulta falha |
 |---|---|---|

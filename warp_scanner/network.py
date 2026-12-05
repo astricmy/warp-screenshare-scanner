@@ -500,7 +500,7 @@ def _active_tests(ctx, config):
         tls = row.get("tls", {})
         issuer = tls.get("emissor")
         if issuer and issuer.casefold() in issuers:
-            issues.append(("Nome do emissor TLS coincide com ferramenta de interceptação", {"dominio": host, "emissor": issuer, "limite": "Correspondência de nome na sonda do Termux; não atesta o fluxo do jogo."}, "CONFIRMADO", "network_known"))
+            issues.append(("Nome do emissor TLS coincide com referência de ferramenta de interceptação", {"dominio": host, "emissor": issuer, "limite": "O emissor é um texto reproduzível; a sonda do Termux não atesta o fluxo do Roblox."}, "INDÍCIO", "artifact"))
         elif tls.get("confianca") == "falha na validação":
             issues.append(("Cadeia TLS não foi validada pelo Termux", {"dominio": host, "emissor": issuer, "limite": "CA privada, certificado expirado ou cadeia incompleta são explicações possíveis."}, "INDÍCIO", "hint"))
         if system and doh and complete and issuer:
@@ -538,7 +538,11 @@ def collect(ctx):
     data["limites"] = LIMIT_NOTE
 
     def add(title, evidence, level="INDÍCIO", weight="hint", required="none"):
-        findings.append(ctx.finding("M11", "rede", title, evidence, level, weight, required))
+        # Configurações de proxy/VPN/DNS e testes do Termux são observacionais:
+        # não demonstram que o tráfego do Roblox passou por elas.
+        detail = dict(evidence) if isinstance(evidence, dict) else {"detalhe": evidence}
+        detail.setdefault("limite", "Sinal observacional de rede; não comprova tráfego do Roblox nem uso de cheat.")
+        findings.append(ctx.finding("M11", "rede", title, detail, "INDÍCIO", "artifact", required))
 
     global_proxy = data["proxy_global"]["configuracao"]
     proxies = [(global_proxy, "Configurações › Rede › Proxy global"), (data["proxy_conexao_ativa"], "Configurações › Conexão atual › Proxy")]

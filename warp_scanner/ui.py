@@ -98,6 +98,8 @@ def consent_screen():
         return None
     return {"clipboard":yes_no("Autoriza uma leitura do clipboard atual?"),
             "files":yes_no("Autoriza analisar textos, logs e scripts nas pastas indicadas e buscar .tas soltos pelo nome em todo o armazenamento acessível do celular?"),
+            "installed_apps":yes_no("Autoriza consultar por ADB/root os nomes dos apps instalados para procurar marcas de executores? Só correspondências entram no relatório."),
+            "kernel_inventory":yes_no("Autoriza, se possível, ler via root/ADB somente os nomes de módulos em /proc/modules? Não lê memória."),
             "discord":yes_no("Quer informar seu nick do Discord para o relatório?"),
             "browser_history":yes_no("Quer selecionar um histórico exportado do Chrome para contar visitas a Pastebin e MediaFire?"),
             "runtime_logs":yes_no("Autoriza consultar os avisos do carregador do Roblox e o histórico de encerramentos do jogo?"),

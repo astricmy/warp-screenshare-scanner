@@ -1,8 +1,10 @@
 """M7: metadados do processo e diagnósticos recentes do carregador do Roblox."""
 import re
 from collections import Counter
+from pathlib import PurePosixPath
 from .exit_history import collect_exit_history
 from .roblox import PACKAGE, query, requirements
+from .cheats import contextual_match
 
 
 _MAP = re.compile(r"^[0-9a-fA-F]+-[0-9a-fA-F]+\s+([r-][w-][x-][ps])\s+[0-9a-fA-F]+\s+[0-9a-fA-F]+:[0-9a-fA-F]+\s+\d+\s*(.*)$")
@@ -42,6 +44,67 @@ def inspect_maps(text):
 
 def parse_maps(text):
     return inspect_maps(text)[0]
+
+
+def executor_maps(text, entries):
+    """Procura aliases somente em mapeamentos executáveis do processo Roblox validado."""
+    rows = {}
+    for line in text.splitlines()[:_MAP_LIMIT]:
+        match = _MAP.fullmatch(line)
+        if not match:
+            continue
+        flags, raw_path = match.groups()
+        path = raw_path.removesuffix(" (deleted)")
+        if flags[2] != "x" or not path.endswith(".so"):
+            continue
+        for entry in entries:
+            if entry.get("categoria") not in {"executor_mobile", "executor_pc"}:
+                continue
+            aliases = [entry.get("nome", "")] + entry.get("rotulos", []) + entry.get("pastas", [])
+            library = PurePosixPath(path).name.casefold()
+            compact_library = re.sub(r"[^a-z0-9]+", "", library)
+            direct_library = any(isinstance(alias, str) and len(re.sub(r"[^a-z0-9]+", "", alias.casefold())) >= 3 and
+                                 re.sub(r"[^a-z0-9]+", "", alias.casefold()) in compact_library
+                                 for alias in aliases)
+            if contextual_match(path, entry) or direct_library:
+                key = (entry.get("id", "assinatura"), PurePosixPath(path).name)
+                rows[key] = {"signature_id": key[0], "biblioteca": key[1],
+                             "local": "Android › Roblox › mapas executáveis",
+                             "limite": "Nome de biblioteca é indicativo e pode ser imitado; nenhuma prova de execução ou autoria."}
+                break
+    return [rows[key] for key in sorted(rows)][:12]
+
+
+def kernel_module_inventory(ctx):
+    """Lê apenas os nomes de módulos listados pelo kernel; não lê RAM nem dmesg."""
+    check = {"name": "Módulos carregados do kernel", "requires": "root", "status": "NÃO VERIFICADO",
+             "reason": "Consulta requer root ou ADB com permissão para ler /proc/modules."}
+    if not ctx.consent.get("kernel_inventory"):
+        check["reason"] = "Consulta opcional dos nomes de módulos do kernel não autorizada."
+        return {"status": check["status"], "count": None, "marcadores": []}, [], check
+    if not (ctx.privilege.get("root") or ctx.privilege.get("adb")):
+        return {"status": check["status"], "count": None, "marcadores": []}, [], check
+    result, capability, _ = query(ctx, ["cat", "/proc/modules"], timeout=4, max_bytes=65536)
+    if not result or not result.ok:
+        check["requires"] = "root" if ctx.privilege.get("root") else "adb"
+        check["reason"] = "Acesso negado ou formato indisponível; /proc/modules não foi lido."
+        return {"status": check["status"], "count": None, "marcadores": []}, [], check
+    modules = []
+    for line in result.text.splitlines():
+        match = re.match(r"^([A-Za-z0-9_-]{1,128})\s+\d+\s+\d+\s+", line)
+        if match:
+            modules.append(match[1])
+    if not modules and result.text.strip():
+        check.update(requires=capability, status="PARCIAL", reason="Resposta de /proc/modules sem formato reconhecido.")
+        return {"status": check["status"], "count": None, "marcadores": []}, [], check
+    marker_re = re.compile(r"(?i)(?:roblox|delta|arceus|hydrogen|fluxus|codex|frida|xposed|executor|inject)")
+    markers = sorted(name for name in modules if marker_re.search(name))[:16]
+    findings = [ctx.finding("M7", "kernel", "Nome indicativo em módulo do kernel", {
+        "module": name, "local": "Kernel Android › /proc/modules",
+        "limite": "Módulos nomeados podem ser legítimos ou imitados; não comprovam cheat. Módulos embutidos/ocultos podem não aparecer."},
+        "INDÍCIO", "artifact", capability) for name in markers]
+    check.update(requires=capability, status="OK", reason=f"Lista legível; {len(modules)} módulo(s) carregado(s) enumerado(s). Só nomes foram examinados, sem leitura de memória ou logs do kernel.")
+    return {"status": "OK", "count": len(modules), "marcadores": markers}, findings, check
 
 
 def _proc_metadata(ctx, pid, name, max_bytes):
@@ -99,8 +162,12 @@ def linker_diagnostics(ctx, pids):
 def collect(ctx):
     required = requirements(ctx)
     findings, checks = [], []
+    kernel_data, kernel_findings, kernel_check = kernel_module_inventory(ctx)
+    findings.extend(kernel_findings)
+    checks.append(kernel_check)
     if required == "none":
-        return {"module": "M7", "requires": "adb", "status": "NÃO VERIFICADO", "reason": "Requer ADB local pareado ou root; deixe o Roblox aberto em segundo plano.", "findings": [], "data": {}, "checks": [{"name": "Processos Roblox", "requires": "adb", "status": "NÃO VERIFICADO", "reason": "Capacidade indisponível."}]}
+        checks.append({"name": "Processos Roblox", "requires": "adb", "status": "NÃO VERIFICADO", "reason": "Requer ADB local pareado ou root; deixe o Roblox aberto em segundo plano."})
+        return {"module": "M7", "requires": "adb", "status": "PARCIAL" if kernel_check["status"] == "OK" else "NÃO VERIFICADO", "reason": "Sem ADB/root, processos Roblox e módulos do kernel ficam inacessíveis.", "findings": findings, "data": {"kernel_modules": kernel_data}, "checks": checks}
     exit_events, exit_check = collect_exit_history(ctx)
     checks.append(exit_check)
     result, cap, failures = query(ctx, ["pidof", PACKAGE], timeout=4, max_bytes=4096)
@@ -111,6 +178,7 @@ def collect(ctx):
     resident_kib = []
     memory_totals = []
     map_counts = Counter()
+    mapped_executors = []
     maps_read = 0
     maps_incomplete = False
     for pid in pids:
@@ -133,6 +201,7 @@ def collect(ctx):
         maps, maps_cap, failed = _proc_metadata(ctx, pid, "maps", 2 * 1024 * 1024)
         if maps and maps.ok:
             paths, observed, incomplete = inspect_maps(maps.text)
+            mapped_executors.extend(executor_maps(maps.text, ctx.signatures.get("entries", [])))
             maps_incomplete |= incomplete
             if observed["regiões"]:
                 completed += 1
@@ -148,11 +217,22 @@ def collect(ctx):
                         {"local": "Android › Roblox › mapa de memória", "regiões": observed[key],
                          "limite": "Fotografia dos mapeamentos. Compilação dinâmica e atualizações também podem gerar essas regiões."},
                         "INFORMATIVO", "artifact", maps_cap))
+    seen_mapped = set()
+    for item in mapped_executors:
+        key = (item["signature_id"], item["biblioteca"])
+        if key in seen_mapped:
+            continue
+        seen_mapped.add(key)
+        findings.append(ctx.finding("M7", "biblioteca de executor", "Alias de executor em biblioteca executável do processo Roblox", item,
+                                    "INDÍCIO", "artifact", required))
     maps_status = "NÃO VERIFICADO"
     if maps_read:
         maps_status = "OK" if maps_read == len(all_pids) and not maps_incomplete else "PARCIAL"
     checks.append({"name": "Mapas de memória do Roblox", "requires": required, "status": maps_status,
                    "reason": f"{maps_read}/{len(all_pids)} processos com mapas legíveis; {map_counts['regiões']} regiões interpretadas. Limite de 4 processos, {_MAP_LIMIT} linhas e 2 MiB por processo."})
+    checks.append({"name": "Aliases em bibliotecas executáveis do Roblox", "requires": required,
+                   "status": maps_status,
+                   "reason": f"{len(seen_mapped)} nome(s) de biblioteca coincidiram com a base, se houver. Nome é evidência fraca e não demonstra injeção."})
     checks.append({"name": "Memória proporcional e anônima do Roblox", "requires": required,
                    "status": "OK" if memory_totals and len(memory_totals) == len(all_pids) and all(len(v) == 4 for v in memory_totals) else "PARCIAL" if memory_totals else "NÃO VERIFICADO",
                    "reason": f"smaps_rollup de {len(memory_totals)}/{len(all_pids)} processos observado; métricas disponíveis em KiB no JSON."})
@@ -168,5 +248,5 @@ def collect(ctx):
         if result and result.ok and re.fullmatch(r"\d+(?:\s+\d+)*\s*", result.text):
             findings.append(ctx.finding("M7", "instrumentação", "Processo de instrumentação em execução", {"name": process, "limite": "Nome do processo não comprova instrumentação do Roblox; pode ser alterado."}, "INDÍCIO", "hint", cap))
     checks.append({"name": "Portas e processos renomeados", "requires": "root", "status": "NÃO VERIFICADO", "reason": "Não varre conexões nem lista todos os processos; nomes podem ser ocultados."})
-    partial = completed or resident_kib or memory_totals or coverage["status"] == "PARCIAL" or exit_check["status"] in ("OK", "PARCIAL") or findings
-    return {"module": "M7", "requires": "adb", "status": "PARCIAL" if partial else "NÃO VERIFICADO", "reason": "Metadados e diagnósticos limitados ao alvo.", "findings": findings, "data": {"roblox_running": bool(pids), "completed_queries": completed, "ram_residente_kib": resident_kib, "smaps_rollup_kib": memory_totals, "mapas_observados": dict(map_counts), "encerramentos_android": exit_events}, "checks": checks}
+    partial = completed or resident_kib or memory_totals or kernel_check["status"] == "OK" or coverage["status"] == "PARCIAL" or exit_check["status"] in ("OK", "PARCIAL") or findings
+    return {"module": "M7", "requires": "adb", "status": "PARCIAL" if partial else "NÃO VERIFICADO", "reason": "Metadados do Roblox e inventário opcional do kernel; sem dump de memória.", "findings": findings, "data": {"roblox_running": bool(pids), "completed_queries": completed, "ram_residente_kib": resident_kib, "smaps_rollup_kib": memory_totals, "mapas_observados": dict(map_counts), "bibliotecas_com_alias": len(seen_mapped), "kernel_modules": kernel_data, "encerramentos_android": exit_events}, "checks": checks}

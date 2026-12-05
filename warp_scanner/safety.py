@@ -126,10 +126,15 @@ def iter_allowed_files(storage: Path, signatures: dict, max_files: int = 2000,
     candidatos. stats sinaliza qualquer corte, para nunca transformar limite em OK.
     """
     stats = stats if stats is not None else {}
-    stats.update(files=0, entries=0, directories=0, errors=0, limited=False, roblox_logs="não observada")
+    stats.update(files=0, entries=0, directories=0, errors=0, limited=False, roblox_logs="não observada", candidate_folders=[])
     root = Path(os.path.abspath(storage))
     deadline = time.monotonic() + max(0.01, max_seconds)
-    folders = _executor_folders(signatures)
+    folders = {re.sub(r"[^a-z0-9]+", "", folder.casefold()) for folder in _executor_folders(signatures)}
+    signature_folders = {re.sub(r"[^a-z0-9]+", "", folder.casefold()) for entry in signatures.get("entries", [])
+                         for folder in entry.get("pastas", [])
+                         if isinstance(folder, str) and "/" not in folder and "\\" not in folder
+                         and folder not in {".", ".."} and not _forbidden(folder)}
+    stats.setdefault("candidate_folders", [])
     packages = {p for e in signatures.get("entries", []) for p in e.get("pacotes", [])
                 if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+", p)}
     pending = [(root, 0, "root")]
@@ -167,8 +172,14 @@ def iter_allowed_files(storage: Path, signatures: dict, max_files: int = 2000,
                         path = directory / name
                         if item.is_dir(follow_symlinks=False):
                             low = name.casefold()
+                            compact_name = re.sub(r"[^a-z0-9]+", "", low)
+                            if compact_name in signature_folders:
+                                if len(stats["candidate_folders"]) < 64:
+                                    stats["candidate_folders"].append(path.relative_to(root).as_posix())
+                                else:
+                                    stats["limited"] = True
                             if depth == 0:
-                                if low == "download" or low in folders:
+                                if low == "download" or compact_name in folders:
                                     pending.append((path, 1, "allowed"))
                                 elif low == "android":
                                     # Acesso direcionado por pacote: nunca lista todos

@@ -208,7 +208,7 @@ def main(argv=None):
     if not args.test and os.name!="posix":
         print("Coleta disponível somente no Android/Termux. Use --test neste computador.")
         return 2
-    consent=dict.fromkeys(("clipboard","files","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen()
+    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen()
     if consent is None:
         print("Consentimento recusado. Nenhum dado foi coletado.")
         ui.banner(args.plain)
@@ -257,12 +257,17 @@ def main(argv=None):
             input("Pressione Enter quando estiver pronto para consultar o perfil: ")
         ui.step(3,"Arquivos e integridade")
         from warp_scanner.storage_access import prepare, offer_zarchiver
-        if prepare(ctx.storage, ui.yes_no) and consent.get("files"):
+        if consent.get("files") and prepare(ctx.storage, ui.yes_no):
             offer_zarchiver(ctx, ui.yes_no)
-        try:
-            ctx.files=list(iter_allowed_files(ctx.storage,signatures,args.max_files,args.max_seconds,ctx.file_stats))
-        except (OSError, ValueError):
-            ctx.file_stats["errors"]=True
+        if consent.get("files"):
+            try:
+                ctx.files=list(iter_allowed_files(ctx.storage,signatures,args.max_files,args.max_seconds,ctx.file_stats))
+            except (OSError, ValueError):
+                ctx.file_stats["errors"]=True
+        else:
+            ctx.files=[]
+            ctx.file_stats.update(files=0, entries=0, directories=0, errors=0, limited=False,
+                                  roblox_logs="não autorizada", candidate_folders=[])
         integrity=collect_integrity(config.BASE_DIR)
         integrity.update(base_source=signatures_status,active_base_sha256=signatures_digest)
         modules=[]
