@@ -79,6 +79,11 @@ def consent_screen():
     Pastebin e MediaFire e autorizar a leitura de avisos recentes do carregador
     do Roblox e os motivos de encerramento registrados pelo Android. A análise
     da RAM consulta estatísticas e características das regiões executáveis do jogo.
+    Com autorização geral, /proc/<PID>/status, smaps_rollup e maps consultam somente
+    metadados e mapeamentos do processo Roblox validado; nenhum conteúdo de RAM é lido.
+    A sonda Frida é separada e opcional: procura marcadores em processos, sockets,
+    mapas do Roblox e até 250 linhas totais do logcat filtradas pelo PID. Não instala
+    nem injeta Frida e não envia linhas brutas.
     O clipboard tem autorização separada. Apenas correspondências redigidas, metadados,
     cobertura, perfil público e pontuação irão ao relatório.
     Você revisará o relatório e confirmará antes de enviá-lo ao relay da staff,
@@ -100,6 +105,8 @@ def consent_screen():
             "files":yes_no("Autoriza analisar textos, logs e scripts nas pastas indicadas e buscar .tas soltos pelo nome em todo o armazenamento acessível do celular?"),
             "installed_apps":yes_no("Autoriza consultar por ADB/root os nomes dos apps instalados para procurar marcas de executores? Só correspondências entram no relatório."),
             "kernel_inventory":yes_no("Autoriza, se possível, ler via root/ADB somente os nomes de módulos em /proc/modules? Não lê memória."),
+            "frida_probe":yes_no("Autoriza procurar indicadores de Frida? A sonda filtra nomes de processos, sockets em /proc/net/unix, bibliotecas mapeadas no Roblox e até 250 linhas totais recentes do logcat filtradas ao PID do Roblox; não instala/injeta Frida, não envia logs brutos nem lê memória."),
+            "ai_analysis":yes_no("Autoriza enviar à OpenAI, pelo relay da staff, somente pontuação, cobertura e contagens por módulo/nível para uma explicação? Não envia nick, IDs, caminhos, nomes de arquivo, conteúdo ou logs. A IA não muda o resultado e pode consumir créditos da API."),
             "discord":yes_no("Quer informar seu nick do Discord para o relatório?"),
             "browser_history":yes_no("Quer selecionar um histórico exportado do Chrome para contar visitas a Pastebin e MediaFire?"),
             "runtime_logs":yes_no("Autoriza consultar os avisos do carregador do Roblox e o histórico de encerramentos do jogo?"),

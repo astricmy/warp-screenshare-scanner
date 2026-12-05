@@ -261,8 +261,10 @@ def overview(report, top=4):
 
 def message(report, avatar=False):
     desc = overview(report)
+    ai_review = report.get("ai_review")
+    summary_limit = 2900 if ai_review else 3800
     for top in (3, 2, 1, 0):
-        if units(desc) <= 3800:
+        if units(desc) <= summary_limit:
             break
         desc = overview(report, top)
     profile = profile_url(module(report, "M2").get("data", {}))
@@ -293,7 +295,16 @@ def message(report, avatar=False):
     extra = ["\n".join(finding_lines(f)) for f in ranked[4:]]
     timeline = ["Horários em UTC-3; podem indicar a coleta.",
                 *(f"{when(f['time'])} • {span(f['description'], 58)}" for f in report["timeline"][:3])]
-    add("Achados e linha do tempo", [*extra[:3], *timeline, "Lista completa dos registros retidos nos anexos."], min(850, budget//2))
+    add("Achados e linha do tempo", [*extra[:3], *timeline, "Lista completa dos registros retidos nos anexos."], min(650 if ai_review else 850, budget//3 if ai_review else budget//2))
     critical = [f"{m['module']} • {LABELS.get(m['module'], 'Verificação')}: {m['status']}" for m in report["modules"]]
-    add("Cobertura e integridade", [report["notice"], "Integridade: " + span(report["integrity"].get("status", "NÃO VERIFICADO")), *critical], budget)
+    add("Cobertura e integridade", [report["notice"], "Integridade: " + span(report["integrity"].get("status", "NÃO VERIFICADO")), *critical], max(0, budget-950) if ai_review else budget)
+    ai_review = report.get("ai_review")
+    if ai_review:
+        ai_lines = [ai_review.get("summary", "Análise não disponível.")]
+        for key, label in (("observations", "Observação"), ("limitations", "Limite"), ("next_steps", "Próximo passo")):
+            ai_lines.extend(label + ": " + item for item in ai_review.get(key, [])[:2])
+        if ai_review.get("reason"):
+            ai_lines.append("Estado: " + ai_review["reason"])
+        ai_lines.append("Somente apoio de leitura; não altera pontuação nem veredito.")
+        add("Análise auxiliar da IA • informativa", ai_lines, budget)
     return {"embeds": embeds, "allowed_mentions": {"parse": []}}

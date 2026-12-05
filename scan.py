@@ -208,7 +208,7 @@ def main(argv=None):
     if not args.test and os.name!="posix":
         print("Coleta disponível somente no Android/Termux. Use --test neste computador.")
         return 2
-    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen()
+    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","frida_probe","ai_analysis","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen()
     if consent is None:
         print("Consentimento recusado. Nenhum dado foi coletado.")
         ui.banner(args.plain)
@@ -294,6 +294,9 @@ def main(argv=None):
     report["discord_identity"]=discord_identity(args.discord_user, args.discord_id) if consent.get("discord") else {"status":"NÃO VERIFICADO"}
     if not consent.get("discord") and not args.test:
         report["discord_identity"]["reason"] = "Inclusão do Discord recusada."
+    if consent.get("ai_analysis") and not (args.test or args.dry_run):
+        from warp_scanner.ai_analysis import analyze
+        report["ai_review"] = analyze(report, modules)
     captures=[]
     if not (args.test or args.dry_run) and consent.get("screenshot"):
         from warp_scanner import capture

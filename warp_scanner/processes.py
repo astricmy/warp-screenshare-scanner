@@ -117,6 +117,107 @@ def _proc_metadata(ctx, pid, name, max_bytes):
 
 _TOOL_LIBRARY = re.compile(r"(?<![\w.-])(libfrida-gadget(?:-[a-z0-9_-]+)?\.so|libxposed_art\.so)(?![\w.-])", re.I)
 _LINKER_LINE = re.compile(r"^[WEF]/(?:linker|linker64)\s*:\s*(.*)$")
+_FRIDA_MARKER = re.compile(r"(?i)(frida-server|frida-helper|frida-agent|frida-gadget|libfrida(?:[-_][a-z0-9_-]+)?\.so|gum-js-loop|gum-js)")
+
+
+def frida_mapped_libraries(text):
+    """Retém apenas marcadores conhecidos em mapas executáveis do Roblox."""
+    markers = set()
+    for line in text.splitlines()[:_MAP_LIMIT]:
+        match = _MAP.fullmatch(line)
+        if not match or match.group(1)[2] != "x":
+            continue
+        marker = _FRIDA_MARKER.search(match.group(2).removesuffix(" (deleted)"))
+        if marker:
+            markers.add(marker[1].lower())
+    return sorted(markers)[:12]
+
+
+def frida_probe(ctx, pids, mapped=()):
+    """Sonda opt-in, somente leitura; filtra localmente processos, sockets e logcat."""
+    data = {"process_markers": [], "socket_markers": [], "mapped_markers": list(mapped)[:12],
+            "roblox_log_markers": [], "status": "NÃO VERIFICADO"}
+    checks = []
+    findings = []
+    if not ctx.consent.get("frida_probe"):
+        reason = "Sonda opcional de Frida não autorizada; nenhum comando foi executado."
+        return data, findings, [{"name": "Indicadores de Frida", "requires": "none", "status": "NÃO VERIFICADO", "reason": reason}]
+    if not (ctx.privilege.get("root") or ctx.privilege.get("adb")):
+        reason = "Requer ADB local pareado ou root para limitar a leitura ao processo do Roblox."
+        return data, findings, [{"name": "Indicadores de Frida", "requires": "adb", "status": "NÃO VERIFICADO", "reason": reason}]
+
+    process_result, process_cap, _ = query(ctx, ["ps", "-A", "-o", "PID,NAME"], timeout=5, max_bytes=65536)
+    process_names = set()
+    if process_result and process_result.ok:
+        for line in process_result.text.splitlines()[1:]:
+            row = re.match(r"^\s*\d+\s+([A-Za-z0-9_.:/+-]{1,128})\s*$", line)
+            if row:
+                marker = _FRIDA_MARKER.search(row[1])
+                if marker and marker[1].lower() in {"frida-server", "frida-helper", "frida-agent"}:
+                    process_names.add(marker[1].lower())
+        data["process_markers"] = sorted(process_names)
+    checks.append({"name": "Nomes de processos de instrumentação", "requires": process_cap,
+                   "status": "PARCIAL" if process_result and process_result.ok else "NÃO VERIFICADO",
+                   "reason": "A lista completa foi examinada localmente; somente nomes exatos conhecidos entram no relatório." if process_result and process_result.ok else "Lista de processos negada ou indisponível."})
+
+    socket_result, socket_cap, _ = query(ctx, ["cat", "/proc/net/unix"], timeout=4, max_bytes=65536)
+    socket_markers = set()
+    if socket_result and socket_result.ok:
+        for line in socket_result.text.splitlines()[1:]:
+            marker = _FRIDA_MARKER.search(line)
+            if marker:
+                socket_markers.add(marker[1].lower())
+        data["socket_markers"] = sorted(socket_markers)[:12]
+    checks.append({"name": "Sockets nomeados em /proc/net/unix", "requires": socket_cap,
+                   "status": "PARCIAL" if socket_result and socket_result.ok else "NÃO VERIFICADO",
+                   "reason": "O conteúdo foi filtrado localmente; caminhos e nomes de sockets completos não são retidos." if socket_result and socket_result.ok else "Arquivo de sockets negado ou indisponível."})
+
+    log_markers = set()
+    visible = 0
+    remaining_lines = 250
+    if pids:
+        for pid in pids[:4]:
+            if remaining_lines <= 0:
+                break
+            status, _, _ = _proc_metadata(ctx, pid, "status", 16384)
+            if not status or not status.ok:
+                continue
+            for capability in ("root", "adb"):
+                if not ctx.privilege.get(capability):
+                    continue
+                sample = ctx.run(["logcat", "-d", "-t", str(remaining_lines), "--pid=" + pid, "-v", "brief"],
+                                 requires=capability, timeout=5, max_bytes=65536)
+                if not sample.ok:
+                    continue
+                lines = sample.text.splitlines()[:remaining_lines]
+                visible += len(lines)
+                remaining_lines -= len(lines)
+                for line in lines:
+                    marker = _FRIDA_MARKER.search(line)
+                    if marker:
+                        log_markers.add(marker[1].lower())
+                break
+    data["roblox_log_markers"] = sorted(log_markers)[:12]
+    checks.append({"name": "Logcat recente filtrado ao PID do Roblox", "requires": "adb",
+                   "status": "PARCIAL" if visible else "NÃO VERIFICADO",
+                   "reason": f"{visible} linhas no máximo de 4 processos foram filtradas no aparelho; somente contagens de marcadores são retidas." if visible else "Roblox fechado, logcat negado ou filtro por PID indisponível."})
+
+    observed = {}
+    for source, names in (("processo", process_names), ("socket", socket_markers),
+                          ("mapa executável do Roblox", set(mapped)), ("logcat filtrado do Roblox", log_markers)):
+        for name in names:
+            observed.setdefault(name, set()).add(source)
+    for name, sources in sorted(observed.items()):
+        findings.append(ctx.finding("M7", "Frida", "Marcador de instrumentação compatível com Frida observado", {
+            "marcador": name, "fontes": sorted(sources),
+            "limite": "Nome ou linha pode ser imitado; não comprova injeção, uso de cheat ou execução bem-sucedida."},
+            "INDÍCIO", "artifact"))
+    any_source_read = bool((process_result and process_result.ok) or (socket_result and socket_result.ok) or visible or mapped)
+    data["status"] = "PARCIAL" if any_source_read else "NÃO VERIFICADO"
+    checks.append({"name": "Resumo da sonda Frida", "requires": "adb",
+                   "status": data["status"],
+                   "reason": "Sonda somente de nomes e marcadores; ausência de marcador não exclui Frida renomeado ou oculto." if any_source_read else "Nenhuma fonte autorizada ficou legível; resultado não verificado."})
+    return data, findings, checks
 
 
 def linker_diagnostics(ctx, pids):
@@ -167,7 +268,10 @@ def collect(ctx):
     checks.append(kernel_check)
     if required == "none":
         checks.append({"name": "Processos Roblox", "requires": "adb", "status": "NÃO VERIFICADO", "reason": "Requer ADB local pareado ou root; deixe o Roblox aberto em segundo plano."})
-        return {"module": "M7", "requires": "adb", "status": "PARCIAL" if kernel_check["status"] == "OK" else "NÃO VERIFICADO", "reason": "Sem ADB/root, processos Roblox e módulos do kernel ficam inacessíveis.", "findings": findings, "data": {"kernel_modules": kernel_data}, "checks": checks}
+        frida_data, frida_findings, frida_checks = frida_probe(ctx, [])
+        findings.extend(frida_findings)
+        checks.extend(frida_checks)
+        return {"module": "M7", "requires": "adb", "status": "PARCIAL" if kernel_check["status"] == "OK" else "NÃO VERIFICADO", "reason": "Sem ADB/root, processos Roblox e módulos do kernel ficam inacessíveis.", "findings": findings, "data": {"kernel_modules": kernel_data, "frida": frida_data}, "checks": checks}
     exit_events, exit_check = collect_exit_history(ctx)
     checks.append(exit_check)
     result, cap, failures = query(ctx, ["pidof", PACKAGE], timeout=4, max_bytes=4096)
@@ -179,6 +283,7 @@ def collect(ctx):
     memory_totals = []
     map_counts = Counter()
     mapped_executors = []
+    mapped_frida = set()
     maps_read = 0
     maps_incomplete = False
     for pid in pids:
@@ -202,6 +307,8 @@ def collect(ctx):
         if maps and maps.ok:
             paths, observed, incomplete = inspect_maps(maps.text)
             mapped_executors.extend(executor_maps(maps.text, ctx.signatures.get("entries", [])))
+            if ctx.consent.get("frida_probe"):
+                mapped_frida.update(frida_mapped_libraries(maps.text))
             maps_incomplete |= incomplete
             if observed["regiões"]:
                 completed += 1
@@ -243,10 +350,9 @@ def collect(ctx):
     checks.append({"name": "RAM residente dos processos Roblox", "requires": required,
                    "status": "OK" if pids and len(resident_kib) == len(pids) else "PARCIAL" if resident_kib else "NÃO VERIFICADO",
                    "reason": "VmRSS por processo em KiB: " + ", ".join(map(str, resident_kib)) if resident_kib else "VmRSS indisponível."})
-    for process in ("frida-server", "gdbserver"):
-        result, cap, failures = query(ctx, ["pidof", process], timeout=3, max_bytes=4096)
-        if result and result.ok and re.fullmatch(r"\d+(?:\s+\d+)*\s*", result.text):
-            findings.append(ctx.finding("M7", "instrumentação", "Processo de instrumentação em execução", {"name": process, "limite": "Nome do processo não comprova instrumentação do Roblox; pode ser alterado."}, "INDÍCIO", "hint", cap))
+    frida_data, frida_findings, frida_checks = frida_probe(ctx, pids, mapped_frida)
+    findings.extend(frida_findings)
+    checks.extend(frida_checks)
     checks.append({"name": "Portas e processos renomeados", "requires": "root", "status": "NÃO VERIFICADO", "reason": "Não varre conexões nem lista todos os processos; nomes podem ser ocultados."})
-    partial = completed or resident_kib or memory_totals or kernel_check["status"] == "OK" or coverage["status"] == "PARCIAL" or exit_check["status"] in ("OK", "PARCIAL") or findings
-    return {"module": "M7", "requires": "adb", "status": "PARCIAL" if partial else "NÃO VERIFICADO", "reason": "Metadados do Roblox e inventário opcional do kernel; sem dump de memória.", "findings": findings, "data": {"roblox_running": bool(pids), "completed_queries": completed, "ram_residente_kib": resident_kib, "smaps_rollup_kib": memory_totals, "mapas_observados": dict(map_counts), "bibliotecas_com_alias": len(seen_mapped), "kernel_modules": kernel_data, "encerramentos_android": exit_events}, "checks": checks}
+    partial = completed or resident_kib or memory_totals or kernel_check["status"] == "OK" or coverage["status"] == "PARCIAL" or exit_check["status"] in ("OK", "PARCIAL") or frida_data["status"] == "PARCIAL" or findings
+    return {"module": "M7", "requires": "adb", "status": "PARCIAL" if partial else "NÃO VERIFICADO", "reason": "Metadados do Roblox e sondas opcionais de Frida/kernel; sem dump de memória.", "findings": findings, "data": {"roblox_running": bool(pids), "completed_queries": completed, "ram_residente_kib": resident_kib, "smaps_rollup_kib": memory_totals, "mapas_observados": dict(map_counts), "bibliotecas_com_alias": len(seen_mapped), "frida": frida_data, "kernel_modules": kernel_data, "encerramentos_android": exit_events}, "checks": checks}
