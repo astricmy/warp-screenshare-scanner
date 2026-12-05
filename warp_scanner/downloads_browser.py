@@ -132,7 +132,7 @@ def collect(ctx):
                 entry = domains[row.pop("signature_domain")]
                 stamp = dt.datetime.fromtimestamp(row["timestamp_ms"] / 1000, dt.timezone.utc).isoformat()
                 findings.append(ctx.finding("M5", "download", "Origem de download coincide com domínio da base", {"domain": row["domain"], "time": stamp, "signature_id": entry.get("id"), "signature_verified": entry.get("verificado") is True,
-                    "limite": "Domínio não validado é apenas indício; download não comprova execução."}, "PROVÁVEL" if entry.get("verificado") else "INDÍCIO", "probable" if entry.get("verificado") else "hint", cap, time=stamp))
+                    "limite": "Domínio não validado é apenas pista; download não comprova instalação ou execução."}, "PROVÁVEL" if entry.get("verificado") else "INDÍCIO", "probable" if entry.get("verificado") else "artifact", cap, time=stamp))
     all_queried = bool(domains) and len(domains) <= 80 and completed == (len(domains) + 9) // 10
     checks.append({"name": "Origens de download filtradas pelo provedor", "requires": "adb", "status": "OK" if all_queried else "PARCIAL" if completed else "NÃO VERIFICADO", "reason": "Consultas filtradas por domínio e janela, somente domínio e data retidos. Colunas/permissões variam por fabricante; limite de 80 domínios." if completed else "Provedor indisponível, acesso negado ou base sem domínios. Nenhum dump completo foi feito."})
     history_check, visits = browser_history(ctx, since, int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000))

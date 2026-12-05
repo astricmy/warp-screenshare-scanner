@@ -66,7 +66,8 @@ def facts(findings):
     clipboard = [f for f in findings if f.get("category") == "clipboard" and f["level"] in LEVELS]
     patterns = {p for f in clipboard for p in f["evidence"].get("padroes", []) if isinstance(p, str)}
     downloads = [f for f in findings if f.get("module") == "M5" and f.get("category") == "download"]
-    signals = [f for f in findings if f.get("module") == "M11" and f.get("level") in LEVELS[:2]]
+    # Observações M11 não são prova de desvio de tráfego e nunca viram alerta vermelho.
+    signals = [f for f in findings if f.get("module") == "M11" and f.get("level") in LEVELS]
     return {
         "counts": {level: counts[level] for level in LEVELS},
         "clipboard": len(patterns) or len(clipboard),
@@ -130,7 +131,7 @@ def proxy_result(report, s):
     if s["network_alert"]:
         place = re.search(r"rede salva #([0-9]{1,4})", s.get("network_place", ""))
         note = f" (rede salva #{place[1]})" if place else ""
-        return "🚨 **True** — " + span(s["network_alert"], 74-units(note)) + note
+        return "ℹ️ **Observado** — " + span(s["network_alert"], 62-units(note)) + note + "; não comprova tráfego do Roblox"
     net = module(report, "M11")
     # Conexões/sites inacessíveis, CAs ocultas ou sondas recusadas não são um negativo verificado.
     observation = net.get("data", {})
@@ -260,8 +261,10 @@ def overview(report, top=4):
 
 def message(report, avatar=False):
     desc = overview(report)
+    ai_review = report.get("ai_review")
+    summary_limit = 2900 if ai_review else 3800
     for top in (3, 2, 1, 0):
-        if units(desc) <= 3800:
+        if units(desc) <= summary_limit:
             break
         desc = overview(report, top)
     profile = profile_url(module(report, "M2").get("data", {}))
@@ -292,7 +295,16 @@ def message(report, avatar=False):
     extra = ["\n".join(finding_lines(f)) for f in ranked[4:]]
     timeline = ["Horários em UTC-3; podem indicar a coleta.",
                 *(f"{when(f['time'])} • {span(f['description'], 58)}" for f in report["timeline"][:3])]
-    add("Achados e linha do tempo", [*extra[:3], *timeline, "Lista completa dos registros retidos nos anexos."], min(850, budget//2))
+    add("Achados e linha do tempo", [*extra[:3], *timeline, "Lista completa dos registros retidos nos anexos."], min(650 if ai_review else 850, budget//3 if ai_review else budget//2))
     critical = [f"{m['module']} • {LABELS.get(m['module'], 'Verificação')}: {m['status']}" for m in report["modules"]]
-    add("Cobertura e integridade", [report["notice"], "Integridade: " + span(report["integrity"].get("status", "NÃO VERIFICADO")), *critical], budget)
+    add("Cobertura e integridade", [report["notice"], "Integridade: " + span(report["integrity"].get("status", "NÃO VERIFICADO")), *critical], max(0, budget-950) if ai_review else budget)
+    ai_review = report.get("ai_review")
+    if ai_review:
+        ai_lines = [ai_review.get("summary", "Análise não disponível.")]
+        for key, label in (("observations", "Observação"), ("limitations", "Limite"), ("next_steps", "Próximo passo")):
+            ai_lines.extend(label + ": " + item for item in ai_review.get(key, [])[:2])
+        if ai_review.get("reason"):
+            ai_lines.append("Estado: " + ai_review["reason"])
+        ai_lines.append("Somente apoio de leitura; não altera pontuação nem veredito.")
+        add("Análise auxiliar da IA • informativa", ai_lines, budget)
     return {"embeds": embeds, "allowed_mentions": {"parse": []}}

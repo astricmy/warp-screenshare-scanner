@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "2026.10.29-seed",
-  "updated_at": "2026-10-29",
+  "version": "2026.12.05-mobile-seeds",
+  "updated_at": "2026-12-05",
   "notice": "Todas as sementes estão desativadas para confirmação automática. Nomes genéricos não são evidência isolada. Nenhum pacote, certificado ou hash foi inventado.",
   "roblox": {
     "package": "com.roblox.client",
@@ -17,15 +17,33 @@
   "proxy_mitm": {
     "versao": 1,
     "apps": [
-      {"nome":"PCAPdroid","pacote":"com.emanuelef.remote_capture","verificado":true,"fonte":"https://github.com/emanuele-f/PCAPdroid/blob/master/docs/app_api.md","atualizado_em":"2026-11-02"},
-      {"nome":"HTTP Toolkit","pacote":"tech.httptoolkit.android.v1","verificado":true,"fonte":"https://github.com/httptoolkit/httptoolkit-android/blob/master/app/build.gradle.kts","atualizado_em":"2026-11-02"}
+      {
+        "nome": "PCAPdroid",
+        "pacote": "com.emanuelef.remote_capture",
+        "verificado": true,
+        "fonte": "https://github.com/emanuele-f/PCAPdroid/blob/master/docs/app_api.md",
+        "atualizado_em": "2026-11-02"
+      },
+      {
+        "nome": "HTTP Toolkit",
+        "pacote": "tech.httptoolkit.android.v1",
+        "verificado": true,
+        "fonte": "https://github.com/httptoolkit/httptoolkit-android/blob/master/app/build.gradle.kts",
+        "atualizado_em": "2026-11-02"
+      }
     ],
     "emissores": [
-      {"nome":"mitmproxy","valor":"mitmproxy","verificado":true,"fonte":"https://github.com/mitmproxy/mitmproxy/blob/main/mitmproxy/certs.py","atualizado_em":"2026-11-02"}
+      {
+        "nome": "mitmproxy",
+        "valor": "mitmproxy",
+        "verificado": true,
+        "fonte": "https://github.com/mitmproxy/mitmproxy/blob/main/mitmproxy/certs.py",
+        "atualizado_em": "2026-11-02"
+      }
     ],
     "infraestrutura": [],
     "intervalos_roblox": [],
-    "nota":"A validação identifica a ferramenta. O nome do emissor é reproduzível e não comprova uso no jogo. Infraestrutura e intervalos exigem referências revisadas pela staff."
+    "nota": "A validação identifica a ferramenta. O nome do emissor é reproduzível e não comprova uso no jogo. Infraestrutura e intervalos exigem referências revisadas pela staff."
   },
   "entries": [
     {
@@ -37,7 +55,11 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Delta Executor"
+        "Delta",
+        "Delta X",
+        "Delta Executor",
+        "DeltaExecutor",
+        "DeltaX"
       ],
       "dominios": [
         "deltaexecutor.co",
@@ -47,9 +69,13 @@
         "delta-executor.org",
         "delta-executor.it.com",
         "delta-executor.dev",
-        "deltadevs.net"
+        "deltadevs.net",
+        "deltaexploits.gg"
       ],
       "pastas": [
+        "Delta",
+        "Delta X",
+        "DeltaX",
         "DeltaExecutor",
         "delta-executor"
       ],
@@ -60,12 +86,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "arceus-x",
@@ -76,14 +106,22 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Arceus X / Arceus X Neo"
+        "Arceus X",
+        "Arceus X Neo",
+        "Arceus X V5",
+        "ArceusX",
+        "ArceusXNeo",
+        "ArceusXV5"
       ],
       "dominios": [
-        "arceusx.net"
+        "arceusx.net",
+        "arceusx.app"
       ],
       "pastas": [
         "ArceusX",
-        "ArceusXNeo"
+        "ArceusXNeo",
+        "ArceusXV5",
+        "Arceus X"
       ],
       "arquivos": [],
       "hashes_apk": [],
@@ -92,12 +130,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "fluxus",
@@ -108,7 +150,8 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Fluxus"
+        "Fluxus",
+        "Fluxus Executor"
       ],
       "dominios": [
         "fluxus.team",
@@ -120,6 +163,8 @@
         "fluxteam.net"
       ],
       "pastas": [
+        "Fluxus",
+        "FluxusX",
         "FluxusExecutor"
       ],
       "arquivos": [],
@@ -129,12 +174,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "codex",
@@ -145,12 +194,16 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Codex / Code X"
+        "Codex",
+        "Code X",
+        "Codex Executor"
       ],
       "dominios": [
         "codex.lol"
       ],
       "pastas": [
+        "Codex",
+        "CodeX",
         "CodexExecutor"
       ],
       "arquivos": [],
@@ -160,12 +213,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "hydrogen",
@@ -176,7 +233,9 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Hydrogen / Hydrogen M"
+        "Hydrogen",
+        "Hydrogen M",
+        "Hydrogen Executor"
       ],
       "dominios": [
         "hydrogen.sh",
@@ -184,6 +243,8 @@
         "hydrogenexecutor.com"
       ],
       "pastas": [
+        "Hydrogen",
+        "HydrogenM",
         "HydrogenExecutor"
       ],
       "arquivos": [],
@@ -193,12 +254,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "krnl",
@@ -209,14 +274,17 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "KRNL"
+        "KRNL",
+        "KRNL Executor"
       ],
       "dominios": [
         "krnl.place",
         "krnl.vip",
-        "krnl.ca"
+        "krnl.ca",
+        "krnl.cat"
       ],
       "pastas": [
+        "KRNL",
         "KRNLExecutor"
       ],
       "arquivos": [],
@@ -226,12 +294,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "vega-x",
@@ -242,10 +314,18 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Vega X"
+        "Vega X",
+        "VegaX",
+        "Vega X Executor"
       ],
-      "dominios": [],
-      "pastas": [],
+      "dominios": [
+        "vegax.gg"
+      ],
+      "pastas": [
+        "VegaX",
+        "Vega X",
+        "VegaXExecutor"
+      ],
       "arquivos": [],
       "hashes_apk": [],
       "certificados_sha256": [],
@@ -253,12 +333,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "cryptic",
@@ -269,10 +353,16 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Cryptic"
+        "Cryptic",
+        "Cryptic Executor"
       ],
-      "dominios": [],
-      "pastas": [],
+      "dominios": [
+        "getcryptic.net"
+      ],
+      "pastas": [
+        "Cryptic",
+        "CrypticExecutor"
+      ],
       "arquivos": [],
       "hashes_apk": [],
       "certificados_sha256": [],
@@ -280,12 +370,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "nebula",
@@ -312,21 +406,26 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "cubix",
-      "nome": "Cubix",
+      "nome": "Cubix Executor",
       "categoria": "executor_mobile",
       "plataformas": [
         "android"
       ],
       "pacotes": [],
       "rotulos": [
-        "Cubix"
+        "Cubix Executor",
+        "Cubix MAX",
+        "CubixExecutor"
       ],
       "dominios": [],
-      "pastas": [],
+      "pastas": [
+        "CubixExecutor",
+        "CubixMAX"
+      ],
       "arquivos": [],
       "hashes_apk": [],
       "certificados_sha256": [],
@@ -334,12 +433,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Alias de executor fornecido pela staff. Há também um app legítimo recente chamado Cubix para valores e trades de Roblox; a palavra isolada Cubix foi removida para evitar falso positivo. Nomes de executor seguem não verificados.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "trigon-trigon-evo",
@@ -350,10 +453,18 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Trigon / Trigon Evo"
+        "Trigon",
+        "Trigon Evo",
+        "Trigon Executor"
       ],
-      "dominios": [],
-      "pastas": [],
+      "dominios": [
+        "trigonevo.com"
+      ],
+      "pastas": [
+        "Trigon",
+        "TrigonEvo",
+        "TrigonExecutor"
+      ],
       "arquivos": [],
       "hashes_apk": [],
       "certificados_sha256": [],
@@ -361,12 +472,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "kronos",
@@ -377,10 +492,14 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Kronos"
+        "Kronos",
+        "Kronos Executor"
       ],
       "dominios": [],
-      "pastas": [],
+      "pastas": [
+        "Kronos",
+        "KronosExecutor"
+      ],
       "arquivos": [],
       "hashes_apk": [],
       "certificados_sha256": [],
@@ -388,12 +507,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-xeno",
@@ -405,10 +528,14 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Xeno"
+        "Xeno",
+        "Xeno Executor"
       ],
       "dominios": [],
-      "pastas": [],
+      "pastas": [
+        "Xeno",
+        "XenoExecutor"
+      ],
       "arquivos": [],
       "hashes_apk": [],
       "certificados_sha256": [],
@@ -416,12 +543,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-solara",
@@ -449,7 +580,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-wave",
@@ -477,7 +608,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-potassium",
@@ -505,7 +636,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-volt",
@@ -533,7 +664,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-argon",
@@ -561,7 +692,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-luna",
@@ -589,7 +720,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-celery",
@@ -617,7 +748,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-jjsploit",
@@ -647,7 +778,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-synapse-x",
@@ -675,7 +806,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-script-ware",
@@ -703,7 +834,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-electron",
@@ -715,10 +846,14 @@
       ],
       "pacotes": [],
       "rotulos": [
-        "Electron"
+        "Electron",
+        "Electron Executor"
       ],
       "dominios": [],
-      "pastas": [],
+      "pastas": [
+        "Electron",
+        "ElectronExecutor"
+      ],
       "arquivos": [],
       "hashes_apk": [],
       "certificados_sha256": [],
@@ -726,12 +861,16 @@
         "executor",
         "script",
         "roblox",
-        "apk"
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
       ],
       "confianca": "baixa",
       "verificado": false,
-      "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "fonte": "Aliases fornecidos pela staff e revisados em 2026-12-05. Domínios observados em páginas que usam a marca; domínio e rótulo não foram autenticados e nunca confirmam cheat.",
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-krystal",
@@ -759,7 +898,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "pc-sentinel",
@@ -787,7 +926,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "gameguardian",
@@ -816,7 +955,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "lucky-patcher",
@@ -845,7 +984,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "clonadores",
@@ -872,7 +1011,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "autoclickers",
@@ -899,7 +1038,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "magisk",
@@ -926,7 +1065,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "kernelsu",
@@ -953,7 +1092,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "apatch",
@@ -980,7 +1119,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "supersu",
@@ -1007,7 +1146,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "lsposed",
@@ -1034,7 +1173,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "zygisk",
@@ -1061,7 +1200,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "shizuku",
@@ -1088,7 +1227,7 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
     },
     {
       "id": "cheat-engine",
@@ -1115,7 +1254,228 @@
       "confianca": "baixa",
       "verificado": false,
       "fonte": "Sementes fornecidas na especificação v2.2; domínios não revalidados e sem atribuição de oficialidade.",
-      "atualizado_em": "2026-10-29"
+      "atualizado_em": "2026-12-05"
+    },
+    {
+      "id": "alysse-mobile",
+      "nome": "Alysse",
+      "categoria": "executor_mobile",
+      "plataformas": [
+        "android"
+      ],
+      "pacotes": [],
+      "rotulos": [
+        "Alysse",
+        "Alysse Executor"
+      ],
+      "dominios": [],
+      "pastas": [
+        "Alysse",
+        "AlysseExecutor"
+      ],
+      "arquivos": [],
+      "hashes_apk": [],
+      "certificados_sha256": [],
+      "tokens_contextuais": [
+        "executor",
+        "script",
+        "roblox",
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
+      ],
+      "confianca": "baixa",
+      "verificado": false,
+      "fonte": "Marca fornecida pela staff. Domínios, pacotes, arquivos e hashes não verificados; correspondências por nome são apenas indícios.",
+      "atualizado_em": "2026-12-05"
+    },
+    {
+      "id": "ronix-mobile",
+      "nome": "Ronix",
+      "categoria": "executor_mobile",
+      "plataformas": [
+        "android"
+      ],
+      "pacotes": [],
+      "rotulos": [
+        "Ronix",
+        "Ronix Executor"
+      ],
+      "dominios": [
+        "ronixstudios.shop"
+      ],
+      "pastas": [
+        "Ronix",
+        "RonixExecutor"
+      ],
+      "arquivos": [],
+      "hashes_apk": [],
+      "certificados_sha256": [],
+      "tokens_contextuais": [
+        "executor",
+        "script",
+        "roblox",
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
+      ],
+      "confianca": "baixa",
+      "verificado": false,
+      "fonte": "Sites observados em pesquisa em 2026-12-05; a atribuição/atualidade não foi autenticada. Histórico de domínio é apenas pista com score zero.",
+      "atualizado_em": "2026-12-05"
+    },
+    {
+      "id": "evon-mobile",
+      "nome": "Evon",
+      "categoria": "executor_mobile",
+      "plataformas": [
+        "android"
+      ],
+      "pacotes": [],
+      "rotulos": [
+        "Evon",
+        "Evon Executor"
+      ],
+      "dominios": [
+        "evon.cc"
+      ],
+      "pastas": [
+        "Evon",
+        "EvonExecutor"
+      ],
+      "arquivos": [],
+      "hashes_apk": [],
+      "certificados_sha256": [],
+      "tokens_contextuais": [
+        "executor",
+        "script",
+        "roblox",
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
+      ],
+      "confianca": "baixa",
+      "verificado": false,
+      "fonte": "Marca fornecida pela staff. Domínios, pacotes, arquivos e hashes não verificados; correspondências por nome são apenas indícios.",
+      "atualizado_em": "2026-12-05"
+    },
+    {
+      "id": "light-x-mobile",
+      "nome": "Light X",
+      "categoria": "executor_mobile",
+      "plataformas": [
+        "android"
+      ],
+      "pacotes": [],
+      "rotulos": [
+        "Light X",
+        "LightX",
+        "Light X Executor"
+      ],
+      "dominios": [],
+      "pastas": [
+        "LightX",
+        "LightXExecutor"
+      ],
+      "arquivos": [],
+      "hashes_apk": [],
+      "certificados_sha256": [],
+      "tokens_contextuais": [
+        "executor",
+        "script",
+        "roblox",
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
+      ],
+      "confianca": "baixa",
+      "verificado": false,
+      "fonte": "Marca fornecida pela staff. Domínios, pacotes, arquivos e hashes não verificados; correspondências por nome são apenas indícios.",
+      "atualizado_em": "2026-12-05"
+    },
+    {
+      "id": "kiwi-x-mobile",
+      "nome": "Kiwi X",
+      "categoria": "executor_mobile",
+      "plataformas": [
+        "android"
+      ],
+      "pacotes": [],
+      "rotulos": [
+        "Kiwi X",
+        "KiwiX",
+        "Kiwi X Executor"
+      ],
+      "dominios": [
+        "kiwiexploits.com"
+      ],
+      "pastas": [
+        "KiwiX",
+        "KiwiXExecutor"
+      ],
+      "arquivos": [],
+      "hashes_apk": [],
+      "certificados_sha256": [],
+      "tokens_contextuais": [
+        "executor",
+        "script",
+        "roblox",
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
+      ],
+      "confianca": "baixa",
+      "verificado": false,
+      "fonte": "Sites observados em pesquisa em 2026-12-05; a atribuição/atualidade não foi autenticada. Histórico de domínio é apenas pista com score zero.",
+      "atualizado_em": "2026-12-05"
+    },
+    {
+      "id": "rc7-mobile",
+      "nome": "RC7",
+      "categoria": "executor_mobile",
+      "plataformas": [
+        "android"
+      ],
+      "pacotes": [],
+      "rotulos": [
+        "RC7",
+        "RC7 Executor"
+      ],
+      "dominios": [
+        "getrc7.net",
+        "rc7.me"
+      ],
+      "pastas": [
+        "RC7",
+        "RC7Executor"
+      ],
+      "arquivos": [],
+      "hashes_apk": [],
+      "certificados_sha256": [],
+      "tokens_contextuais": [
+        "executor",
+        "script",
+        "roblox",
+        "apk",
+        "inject",
+        "loader",
+        "exploit",
+        "client"
+      ],
+      "confianca": "baixa",
+      "verificado": false,
+      "fonte": "Sites observados em pesquisa em 2026-12-05; a atribuição/atualidade não foi autenticada. Histórico de domínio é apenas pista com score zero.",
+      "atualizado_em": "2026-12-05"
     }
   ],
   "scripts": {

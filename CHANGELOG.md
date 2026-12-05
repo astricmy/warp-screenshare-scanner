@@ -59,3 +59,12 @@
 - Caminho Android dos arquivos sinalizados e identificação Discord autodeclarada.
 - M9, M10 e M11 acrescentam marcos do sistema, uso observável do Roblox, revisão de autenticidade do APK e sinais de proxy/VPN/DNS.
 - Revisão local da força das evidências antes da pontuação.
+
+## 0.3.2 — Detecção mobile e sinais de rede
+
+- M3 compara aliases e pastas de executores em áreas acessíveis e, com consentimento específico, procura identificadores de apps de terceiros via ADB/root. Correspondências de nome não somam risco nem provam execução; recusar arquivos interrompe a enumeração de pastas.
+- Inclui aliases para Delta/Delta X, Arceus X Neo/V5 e as demais marcas pedidas; hashes, pacotes e domínios continuam não verificados até haver referência independente.
+- M7 cruza nomes da base com bibliotecas executáveis do processo Roblox e, com consentimento e acesso, enumera somente os nomes de `/proc/modules`; não lê RAM do kernel nem `dmesg`.
+- M11 mantém os metadados de rede no relatório, mas proxy, VPN, DNS, certificado e diferenças DNS/DoH isolados deixam de elevar o score e não são chamados de confirmação.
+- Referências de domínios baseiam-se em páginas que se identificam com as marcas; clones e mirrors são comuns, por isso o histórico permanece como pista sem peso de prova.
+- Remove a palavra isolada `Cubix` da assinatura porque há um app legítimo homônimo de valores e trades; só variantes com contexto de executor viram pistas.

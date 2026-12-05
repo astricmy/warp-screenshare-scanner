@@ -95,6 +95,13 @@ def render_text(report, *, include_extra_tas=False):
         lines.append(f"{m['module']} • {LABELS.get(m['module'], 'Verificação')} — {m['status']}")
         for c in m.get("checks", []):
             lines.append(f"  {c['name']}: {c['status']} • {c.get('reason', '')}")
+    ai_review = report.get("ai_review")
+    if ai_review:
+        lines.extend(["", "ANÁLISE AUXILIAR DA IA — NÃO ALTERA O VEREDITO", ai_review.get("summary", "Análise não disponível.")])
+        for key, title in (("observations", "Observações"), ("limitations", "Limites"), ("next_steps", "Próximos passos")):
+            lines.extend(f"{title}: {item}" for item in ai_review.get(key, [])[:2])
+        if ai_review.get("reason"):
+            lines.append("Estado: " + ai_review["reason"])
     lines.extend(["", "LINHA DO TEMPO (UTC-3)", report["timeline_note"]])
     lines.extend(f"{when(e['time'])} | {e['module']} | {e['description']}" for e in report["timeline"])
     lines.extend(["", "INTEGRIDADE: " + str(report["integrity"].get("status", "NÃO VERIFICADO")),

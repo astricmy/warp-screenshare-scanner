@@ -1,17 +1,18 @@
 import { CODE, createToken, MAX_BYTES, PublicError, reply, opaqueKey, verifyToken, readBoundedJSON, validateReport, webhookURL, sensitiveSignatures } from "./security.js";
 export { Quota, Delivery } from "./state.js";
 import { MAX_WIRE_BYTES, verifyEvidence } from "./evidence.js";
+import { analyze } from "./analysis.js";
 
 export default {
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
       if (url.protocol !== "https:") return reply(400, "HTTPS obrigatório.");
-      if (!["/report", "/signatures", "/session"].includes(url.pathname) || url.search) return reply(404, "Rota inexistente.");
+      if (!["/report", "/analysis", "/signatures", "/session"].includes(url.pathname) || url.search) return reply(404, "Rota inexistente.");
       const signatureRequest = url.pathname === "/signatures";
       if (request.method !== (signatureRequest ? "GET" : "POST")) return reply(405, signatureRequest ? "Use GET." : "Use POST.");
       // Verificar configuração antes de abrir contadores persistentes.
-      if (!signatureRequest) webhookURL(env.DISCORD_WEBHOOK_URL);
+      if (url.pathname === "/report") webhookURL(env.DISCORD_WEBHOOK_URL);
       const ip = request.headers.get("CF-Connecting-IP");
       if (!ip) return reply(400, "Origem indisponível.");
       const ipKey = await opaqueKey(env.SESSION_SECRET, `ip:${ip}`);
@@ -43,6 +44,12 @@ export default {
       const codeQuota = env.QUOTAS.get(env.QUOTAS.idFromName(`code:${codeKey}`));
       if (!(await codeQuota.fetch("https://internal/consume", { method: "POST", body: JSON.stringify({ limit: 10, seconds: 60 }) })).ok) return reply(429, "Limite da sessão atingido.", { retry_after: 60 });
       if (signatureRequest) return await sensitiveSignatures(env);
+      if (url.pathname === "/analysis") {
+        const aiQuota = env.QUOTAS.get(env.QUOTAS.idFromName(`ai:${codeKey}`));
+        if (!(await aiQuota.fetch("https://internal/consume", { method: "POST", body: JSON.stringify({ limit: 5, seconds: 60 }) })).ok) return reply(429, "Limite de análise atingido.", { retry_after: 60 });
+        const summary = await readBoundedJSON(request, 8192);
+        return await analyze(env, summary);
+      }
       const header = request.headers.get("X-Warp-Evidence");
       if (header !== null && header !== "png") return reply(400, "Tipo de evidência inválido.");
       const stats = {};

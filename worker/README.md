@@ -19,6 +19,19 @@ Os dois comandos `secret put` pedem os valores interativamente. Use um segredo `
 
 `wrangler.toml` define dois namespaces Durable Objects com armazenamento SQLite. `Quota` é particionado por IP e código; `Delivery` é particionado por código de sessão. Os identificadores usam HMAC e não contêm o IP original. Não é usado um contador global único nem um `Map` volátil como limite de produção.
 
+## Análise auxiliar com IA (opcional)
+
+Para habilitar a explicação opcional do relatório, revogue primeiro qualquer chave OpenAI que tenha sido compartilhada em chat ou commit e crie uma chave nova. Cadastre a chave nova como segredo do Worker; nunca a coloque no Termux, no repositório, em variável do scanner ou no relatório:
+
+```sh
+npx wrangler secret put OPENAI_API_KEY
+npx wrangler deploy
+```
+
+O modelo padrão é `gpt-6.2-astra`; a staff pode configurar `OPENAI_MODEL` como variável do Worker para escolher outro modelo disponível. A rota autenticada `/analysis` aceita somente veredito agregado, pontuação, cobertura, estado de módulos e totais por nível. Ela não recebe nomes, IDs, caminhos, conteúdo de arquivos, logs, capturas ou dados de perfil. A chamada usa Responses API com `store: false`, sem ferramentas e com limite de cinco análises por código de sessão por minuto. A resposta aparece como comentário informativo, sem alterar a pontuação ou o veredito. A análise só ocorre depois de consentimento explícito no aparelho e pode gerar cobrança da API.
+
+`store: false` impede salvar a resposta como objeto recuperável da API; não significa retenção zero para todas as contas. Consulte as configurações de retenção e privacidade da organização OpenAI antes de habilitar o recurso.
+
 Configure a origem HTTPS retornada pelo deploy no scanner como `WARP_RELAY_URL` (por exemplo `https://warp-screenshare-relay.<sua-conta>.workers.dev`), **sem** `/report`: o cliente acrescenta essa rota. Nenhum webhook precisa ir ao aparelho do jogador. Rotacione `SESSION_SECRET` periodicamente (os tokens anteriores deixam de funcionar) e troque o webhook se suspeitar de exposição. Os nomes de sessão devem ser novos a cada verificação.
 
 ## Gerar uma sessão

@@ -7,7 +7,7 @@ export class Quota {
   constructor(ctx) { this.ctx = ctx; }
   async fetch(request) {
     const { limit, seconds } = await request.json();
-    if (![10, 30].includes(limit) || seconds !== 60) return reply(400, "Limite inválido.");
+    if (![5, 10, 30].includes(limit) || seconds !== 60) return reply(400, "Limite inválido.");
     const now = Date.now();
     const accepted = await this.ctx.storage.transaction(async tx => {
       let state = await tx.get("quota");
