@@ -61,11 +61,21 @@ A instalação padrão inclui `aapt` para identificar o aplicativo no manifesto 
 
 ## Cobertura e interpretação
 
-M3 compara os nomes e caminhos de APKs/bibliotecas acessíveis e, com consentimento próprio, identificadores de pacotes de terceiros via ADB. O relatório envia só candidatos que casam com marca e contexto. Um nome não confirma instalação ou execução. A busca não alcança nomes de apps aleatórios, áreas privadas protegidas ou conteúdo fora das pastas autorizadas.
+M3 reconhece pastas de executor pela **estrutura**, não só pelo nome. Uma pasta `Delta`, `Codex` ou `Arceus X` com `Autoexecute`, `Workspace` ou `Scripts` é **PROVÁVEL**. Uma pasta com outro nome ou oculta com ponto (`.delta`) que tenha `Autoexec` e `Workspace` também é. Configurações de hubs gravadas no workspace (`IY_FE.iy` do Infinite Yield, `.rfld` do Rayfield) entram como evidência. Uma pasta homônima sem essa estrutura, como `Codex/notas.lua`, continua fraca. O workspace dentro de `Android/data/com.roblox.client/files` (padrão do Fluxus) é examinado quando o Android permite.
+
+M3 também lê APKs, XAPKs e ZIPs **pelo conteúdo**, em Python puro, sem `aapt`, `apksigner`, ADB ou root. Extrai o pacote do manifesto binário, as bibliotecas nativas (`libroblox.so`) e o certificado (esquemas v1, v2 e v3). Um APK com o motor do Roblox assinado por certificado diferente dos publicados pelo Roblox é um cliente reconstruído, padrão dos executores mobile, mesmo renomeado para `atualizacao.zip`. Com consentimento, a lista de apps instalados é consultada pelo próprio Termux, que não sofre o filtro de visibilidade do Android 11+. Clones do Roblox (`com.roblox.*` não oficial) e ferramentas de ocultação, clonagem, limpeza, GameGuardian e Lucky Patcher são relatados. Apps de fãs que só citam o Roblox ficam de fora.
 
 M1 reaproveita os metadados do pacote do Roblox para conferir a flag de depuração. Se o jogador selecionar uma exportação do ALEAPP ou MVT, o scanner compara localmente os campos disponíveis. Diferenças podem decorrer de atualizações legítimas.
 
 M6 e M7 oferecem diagnósticos adicionais com autorização separada. Incluem o estado de inicialização verificada, configuração de depuração, módulos, registros persistentes de kernel, falhas e estatísticas do Roblox. A análise de falhas exige que o cabeçalho identifique o processo do jogo. As estatísticas de rede só indicam se houve tráfego registrado para o UID atual do Roblox.
+
+M10 lê o certificado do Roblox instalado mesmo sem `apksigner`. Um signatário fora dos publicados pelo Roblox é **PROVÁVEL**. Se a Play Store for a instaladora, a divergência é tratada como rotação de certificado e fica informativa.
+
+M12 procura **preparação para a telagem**: pastas alteradas nas últimas 2 h sem um item que explique a alteração (algo apagado ou movido para fora), arquivos com data no futuro (relógio atrasado depois de criá-los; até 18 h é tolerado por causa do fuso de ZIPs), relógio diferente da hora do servidor do Roblox, MTP ativo, executores e scripts em lixeiras, apps removidos com "manter dados", perfis paralelos (Pasta Segura, Segundo Espaço, apps duplicados) e marcas de KernelSU/APatch ou drivers de leitura de memória em `/proc/version` e `/sys/module`. A busca nativa que já procurava `.tas` em todas as áreas também procura pastas e arquivos de executor no SD, em outros perfis e, com ADB ou root, em `Android/data`, `/data/local/tmp` e partições do sistema. Quando duas ou mais fontes independentes apontam executor, o relatório resume a correlação sem somar pontos de novo.
+
+Com root e autorização própria, M7 procura na memória de dados do Roblox nomes de funções que só executores registram no Luau (`identifyexecutor`, `hookmetamethod`, `getgenv` e outras 29). Scripts anti-exploit de jogos citam poucas. A partir de 12 distintas o achado é **PROVÁVEL**; de 6 a 11, indício. Só nomes e contagens são guardados.
+
+O [Shizuku](https://github.com/RikkaApps/Shizuku) substitui o pareamento por depuração sem fio. Com o `rish` exportado para o Termux e autorizado, o scanner usa o mesmo shell do ADB.
 
 M9 mostra o **tempo ligado** e a indicação de **reinício ou desligamento** abaixo do modelo do aparelho no Discord e no TXT. Se o Android expuser apenas uma inicialização do sistema, o tipo fica indeterminado. O histórico opcional cobre os registros disponíveis das últimas 24 h. Consulte [fontes adicionais e ferramentas](docs/FORENSICA_ANDROID.md) para interpretar as limitações e os campos do JSON.
 
@@ -74,8 +84,8 @@ Todos os domínios e aliases fornecidos para executores permanecem não validado
 | Modo | Acesso possível | Quando uma consulta falha |
 |---|---|---|
 | PADRÃO | Pastas permitidas, perfil público, scripts e clipboard autorizados, propriedades do Android | Registra a restrição na matriz de cobertura |
-| PADRÃO+ | ADB local pareado disponibiliza consultas adicionais de pacotes, uso, configurações e processos | Tenta a capacidade disponível ou registra NÃO VERIFICADO |
-| AVANÇADO | Após `uid=0`, consultas direcionadas a metadados e artefatos permitidos | A falha aparece na cobertura, com fallback quando aplicável |
+| PADRÃO+ | ADB local pareado ou Shizuku disponibiliza consultas adicionais de pacotes, uso, configurações, processos e `Android/data` | Tenta a capacidade disponível ou registra NÃO VERIFICADO |
+| AVANÇADO | Após `uid=0`, consultas direcionadas a metadados, artefatos permitidos e, se autorizado, à memória do Roblox | A falha aparece na cobertura, com fallback quando aplicável |
 
 | Módulo | Evidência principal |
 |---|---|
@@ -86,6 +96,7 @@ Todos os domínios e aliases fornecidos para executores permanecem não validado
 | M9 | Tempo ligado, eventos de boot retidos, marcos do sistema e uso observável do Roblox |
 | M10 | Identidade do APK e comparação do signatário com referências confiáveis |
 | M11 | Configuração de proxy, VPN e DNS, certificados, perfis e sondas consentidas |
+| M12 | Anti-bypass: limpeza recente, relógio, MTP, lixeiras, apps removidos, perfis paralelos, kernel e varredura profunda |
 
 Os achados de arquivo exibem o caminho observado, por exemplo `/storage/emulated/0/Download/Delta Executor.apk`. O nome pode ser alterado por qualquer pessoa. A revisão local compara referências e considera a força e a repetição dos sinais. Os detalhes por fonte estão em [Validação e autenticidade](docs/VALIDACAO.md) e [Rede](docs/REDE.md).
 

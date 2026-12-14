@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "2026.12.05-mobile-seeds",
-  "updated_at": "2026-12-05",
+  "version": "2026.12.14-deep",
+  "updated_at": "2026-12-14",
   "notice": "Todas as sementes estão desativadas para confirmação automática. Nomes genéricos não são evidência isolada. Nenhum pacote, certificado ou hash foi inventado.",
   "roblox": {
     "package": "com.roblox.client",
@@ -12,7 +12,11 @@
       "294f2c821d5bca5bcb0aa560048e2ecf78a42df2858d06a365ea5b7445b00940",
       "7b0482fb612bd9c87084d6fa48f1c7baa7f1a22f471220cba7f6428dfb75462e"
     ],
-    "source": "https://www.roblox.com/.well-known/assetlinks.json — com.roblox.client, consultado em 2026-11-02. Referências positivas, não exaustivas."
+    "source": "https://www.roblox.com/.well-known/assetlinks.json — com.roblox.client, consultado em 2026-11-02. Referências positivas, não exaustivas.",
+    "pacotes_oficiais": [
+      "com.roblox.client",
+      "com.roblox.client.vnggames"
+    ]
   },
   "proxy_mitm": {
     "versao": 1,
@@ -1546,6 +1550,179 @@
     "repos_bloqueados": [],
     "hashes_script": [],
     "urls_bloqueadas": [],
-    "note": "Hosts compartilhados e bibliotecas GUI, sozinhos, não são achados. Entradas de hash/repositório usam {value, verificado, fonte, atualizado_em}; apenas verificado=true pode gerar correspondência confirmada."
+    "note": "Hosts compartilhados e bibliotecas GUI, sozinhos, não são achados. Entradas de hash/repositório usam {value, verificado, fonte, atualizado_em}; apenas verificado=true pode gerar correspondência confirmada.",
+    "artefatos_hub": {
+      "extensoes": {
+        ".iy": "Infinite Yield",
+        ".rfld": "Rayfield"
+      },
+      "nota": "Arquivos gravados por hubs via writefile dentro do workspace do executor."
+    }
+  },
+  "ferramentas": {
+    "versao": 1,
+    "nota": "Ferramentas que ajudam a esconder, clonar, limpar ou alterar apps. Presença é contexto de bypass, não prova de cheat. Só pacotes públicos e estáveis; renomeação escapa.",
+    "apps": [
+      {
+        "nome": "GameGuardian",
+        "categoria": "editor_memoria",
+        "nivel": "PROVÁVEL",
+        "peso": "memory_editor",
+        "verificado": true,
+        "fonte": "https://gameguardian.net/ (identificador padrão de instalação)",
+        "atualizado_em": "2026-12-14",
+        "pacote": "catch_.me_.if_.you_.can_"
+      },
+      {
+        "nome": "Lucky Patcher",
+        "categoria": "patcher",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://www.luckypatchers.com/ (variantes publicadas usam este prefixo)",
+        "atualizado_em": "2026-12-14",
+        "prefixo": "com.android.vending.billing.InAppBillingService."
+      },
+      {
+        "nome": "Hide My Applist",
+        "categoria": "ocultacao",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://github.com/Dr-TSNG/Hide-My-Applist",
+        "atualizado_em": "2026-12-14",
+        "pacote": "com.tsng.hidemyapplist"
+      },
+      {
+        "nome": "Island",
+        "categoria": "clonador",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://github.com/oasisfeng/island",
+        "atualizado_em": "2026-12-14",
+        "pacote": "com.oasisfeng.island"
+      },
+      {
+        "nome": "Shelter",
+        "categoria": "clonador",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://gitea.angry.im/PeterCxy/Shelter",
+        "atualizado_em": "2026-12-14",
+        "pacote": "net.typeblog.shelter"
+      },
+      {
+        "nome": "Parallel Space",
+        "categoria": "clonador",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://play.google.com/store/apps/details?id=com.lbe.parallel.intl",
+        "atualizado_em": "2026-12-14",
+        "pacote": "com.lbe.parallel.intl"
+      },
+      {
+        "nome": "App Cloner",
+        "categoria": "clonador",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://appcloner.app/",
+        "atualizado_em": "2026-12-14",
+        "pacote": "com.applisto.appcloner"
+      },
+      {
+        "nome": "VirtualXposed",
+        "categoria": "clonador",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://github.com/android-hacker/VirtualXposed",
+        "atualizado_em": "2026-12-14",
+        "pacote": "io.va.exposed"
+      },
+      {
+        "nome": "SD Maid",
+        "categoria": "limpeza",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://github.com/d4rken-org/sdmaid",
+        "atualizado_em": "2026-12-14",
+        "pacote": "eu.thedarken.sdm"
+      },
+      {
+        "nome": "SD Maid SE",
+        "categoria": "limpeza",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://github.com/d4rken-org/sdmaid-se",
+        "atualizado_em": "2026-12-14",
+        "pacote": "eu.darken.sdmse"
+      },
+      {
+        "nome": "CCleaner",
+        "categoria": "limpeza",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://play.google.com/store/apps/details?id=com.piriform.ccleaner",
+        "atualizado_em": "2026-12-14",
+        "pacote": "com.piriform.ccleaner"
+      },
+      {
+        "nome": "MT Manager",
+        "categoria": "editor_apk",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://mt2.cn/",
+        "atualizado_em": "2026-12-14",
+        "pacote": "bin.mt.plus"
+      },
+      {
+        "nome": "APatch",
+        "categoria": "root",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://github.com/bmax121/APatch",
+        "atualizado_em": "2026-12-14",
+        "pacote": "me.bmax.apatch"
+      },
+      {
+        "nome": "LSPosed",
+        "categoria": "injecao",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://github.com/LSPosed/LSPosed",
+        "atualizado_em": "2026-12-14",
+        "pacote": "org.lsposed.manager"
+      },
+      {
+        "nome": "Shizuku",
+        "categoria": "adb",
+        "nivel": "INFORMATIVO",
+        "peso": "artifact",
+        "verificado": true,
+        "fonte": "https://github.com/RikkaApps/Shizuku",
+        "atualizado_em": "2026-12-14",
+        "pacote": "moe.shizuku.privileged.api"
+      },
+      {
+        "nome": "HttpCanary",
+        "categoria": "proxy",
+        "nivel": "INDÍCIO",
+        "peso": "hiding_tool",
+        "verificado": true,
+        "fonte": "https://play.google.com/store/apps/details?id=com.guoshi.httpcanary",
+        "atualizado_em": "2026-12-14",
+        "pacote": "com.guoshi.httpcanary"
+      }
+    ]
   }
 }

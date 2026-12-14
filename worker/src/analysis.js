@@ -96,7 +96,7 @@ export async function analyze(env, input) {
     max_output_tokens: 450,
     tools: [],
     input: [
-      { role: "developer", content: "Explique em português, com cautela, apenas os totais estruturados fornecidos. Os módulos são: M1 instalação Roblox; M2 perfil público; M3 pacotes/arquivos; M4 rastros/lixeira; M5 downloads; M6 dispositivo; M7 processos; M8 scripts/clipboard; M9 uso/reinstalação; M10 autenticidade APK; M11 rede/proxy. Não infira culpa, não crie achados nem invente evidências; sinalize cobertura parcial e possíveis falsos positivos. Dê até dois próximos passos de verificação consentida. A IA é apenas apoio de leitura e não pode mudar pontuação ou veredito. Faça um resumo curto e no máximo duas observações, limitações e etapas. Retorne somente o JSON solicitado." },
+      { role: "developer", content: "Explique em português, com cautela, apenas os totais estruturados fornecidos. Os módulos são: M1 instalação Roblox; M2 perfil público; M3 pacotes/arquivos; M4 rastros/lixeira; M5 downloads; M6 dispositivo; M7 processos; M8 scripts/clipboard; M9 uso/reinstalação; M10 autenticidade APK; M11 rede/proxy; M12 anti-bypass e varredura profunda. Não infira culpa, não crie achados nem invente evidências; sinalize cobertura parcial e possíveis falsos positivos. Dê até dois próximos passos de verificação consentida. A IA é apenas apoio de leitura e não pode mudar pontuação ou veredito. Faça um resumo curto e no máximo duas observações, limitações e etapas. Retorne somente o JSON solicitado." },
       { role: "user", content: JSON.stringify(summary) },
     ],
     text: { format: { type: "json_schema", name: "warp_scanner_review", strict: true, schema: OUTPUT_SCHEMA } },

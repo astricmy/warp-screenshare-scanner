@@ -7,7 +7,7 @@ import stat
 import sys
 import time
 
-from . import tas_android, tas_roots
+from . import deep_names, tas_android, tas_roots
 from .safety import redact
 
 
@@ -30,7 +30,7 @@ def _entries(path, parent_fd):
         os.close(fd)
 
 
-def _walk_local(area, timeout):
+def _walk_local(area, timeout, accept=None):
     deadline = time.monotonic() + timeout
     pruned = set(map(Path, area.prune))
     seen = set()
@@ -60,8 +60,11 @@ def _walk_local(area, timeout):
                     try:
                         child = path / entry.name
                         if entry.is_dir(follow_symlinks=False):
+                            if accept and accept(entry.name) == "dir":
+                                paths.append(child)
                             walk(child, fd, depth + 1)
-                        elif entry.name.casefold().endswith(".tas") and stat.S_ISREG(entry.stat(follow_symlinks=False).st_mode):
+                        elif stat.S_ISREG(entry.stat(follow_symlinks=False).st_mode) and (
+                                accept(entry.name) not in ("", "dir") if accept else entry.name.casefold().endswith(".tas")):
                             paths.append(child)
                     except OSError:
                         errors += 1
@@ -79,6 +82,16 @@ def _walk_local(area, timeout):
 def collect(ctx, max_seconds):
     areas, notes = tas_roots.discover(ctx)
     matches, checks = {}, []
+    # Uma única passada por área procura .tas e artefatos de executor (deep_names).
+    signatures = getattr(ctx, "signatures", {}) or {}
+    directories = deep_names.dir_names(signatures)
+    selection = deep_names.find_expression(signatures)
+
+    def accept(name):
+        return deep_names.classify_name(name, directories)
+    deep_hits = []
+    ctx.deep_hits = deep_hits
+    seen_hits = set()
     android = Path("/system/bin/getprop").is_file()
     for index, area in enumerate(areas, 1):
         caps = ["none"]
@@ -93,13 +106,23 @@ def collect(ctx, max_seconds):
         keys = set()
         for cap in caps:
             if android:
-                paths, status, reason = tas_android.scan_area(ctx, area, cap, max_seconds)
+                paths, status, reason = tas_android.scan_area(ctx, area, cap, max_seconds, selection,
+                                                              lambda name: bool(accept(name)))
             else:
-                paths, status, reason = _walk_local(area, max_seconds)
+                paths, status, reason = _walk_local(area, max_seconds, accept)
             results.append((status, cap, reason))
             for value in paths:
                 path = Path(value)
                 if not path.is_absolute() or not path.is_relative_to(area.path) or ".." in path.parts:
+                    continue
+                kind = accept(path.name)
+                if kind and kind != "tas":
+                    hit_key = area.key(path)
+                    if hit_key not in seen_hits and len(deep_hits) < 4000:
+                        seen_hits.add(hit_key)
+                        deep_hits.append({"kind": kind, "path": hit_key, "name": path.name,
+                                          "display": redact(str(area.display_path(path)), 1024),
+                                          "area": area.label, "area_kind": area.kind, "requires": cap})
                     continue
                 if not path.name.casefold().endswith(".tas"):
                     continue

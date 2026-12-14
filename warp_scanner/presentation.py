@@ -14,7 +14,7 @@ LABELS = {
     "M1": "Instalação do Roblox", "M2": "Perfil público", "M3": "Pacotes e arquivos",
     "M4": "Rastros e lixeira", "M5": "Downloads", "M6": "Dispositivo e configurações",
     "M7": "Processos", "M8": "Scripts e clipboard", "M9": "Uso e reinstalação",
-    "M10": "Autenticidade do APK", "M11": "Rede e proxy",
+    "M10": "Autenticidade do APK", "M11": "Rede e proxy", "M12": "Anti-bypass e varredura profunda",
 }
 
 def units(v):

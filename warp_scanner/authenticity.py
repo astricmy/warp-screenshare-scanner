@@ -5,10 +5,13 @@ from pathlib import Path
 import re
 import shutil
 import stat
+import struct
 import time
+import zipfile
 
 from .roblox import PACKAGE, PACKAGE_RE, package_info, query
 from .safety import _open_beneath
+from .apk_inspect import STORE_INSTALLERS, inspect_handle
 
 HEX = re.compile(r"[a-f0-9]{64}")
 MAX_APK_BYTES = 256 * 1024 * 1024
@@ -71,6 +74,10 @@ def classify(signatures, package, version, digest, current, lineage):
         return "COMPATÍVEL COM REFERÊNCIA"
     if package == PACKAGE and current and exact:
         return "DIVERGÊNCIA DA VERSÃO REFERENCIADA"
+    if package == PACKAGE and current and accepted and not (current & accepted) and not lineage:
+        # Executores mobile (Delta, Arceus X, Codex...) são o próprio Roblox reconstruído
+        # e reassinado. O certificado do editor não pode ser reproduzido.
+        return "SIGNATÁRIO NÃO OFICIAL"
     return "INCONCLUSIVO"
 
 
@@ -117,6 +124,19 @@ def _inspect(ctx, path, *, installed, deadline):
                 current = signer_hashes(verified)
                 if len(current) == 1:
                     history = signer_hashes(_run(ctx, [signer, "lineage", "--in", proc_path, "--print-certs"], deadline) or "", lineage=True)
+        # Sem aapt/apksigner (instalação --leve) ou sem resposta: leitura em Python puro.
+        native = None
+        if manifest is None or not current:
+            try:
+                handle.seek(0)
+                native = inspect_handle(handle, initial.st_size)
+            except (OSError, ValueError, zipfile.BadZipFile, RuntimeError, struct.error):
+                native = None
+        if native and manifest is None and native.get("package"):
+            manifest = {"package": native["package"], "version_code": native.get("version_code", ""),
+                        "rotulo_roblox": False}
+        if native and not current and native.get("certificate_sha256"):
+            current = [native["certificate_sha256"]]
         final = os.fstat(handle.fileno())
         if (initial.st_mtime_ns, initial.st_size) != (final.st_mtime_ns, final.st_size):
             raise ValueError("APK alterado durante a leitura")
@@ -161,6 +181,31 @@ def collect(ctx):
             data["apk_base"] = result
         blocked = outcome in {"HASH BLOQUEADO VALIDADO", "CERTIFICADO BLOQUEADO VALIDADO", "DIVERGÊNCIA DA VERSÃO REFERENCIADA"}
         disguise = result["rotulo_roblox"] and result["package"] != PACKAGE
+        if outcome == "SIGNATÁRIO NÃO OFICIAL":
+            if not installed:
+                return  # APKs do armazenamento já são relatados por M3 pelo conteúdo.
+            info = package_info(ctx, PACKAGE) if installed else {}
+            installer = info.get("installerPackageName")
+            if installer == "com.android.vending":
+                # A Play Store só atualiza com a mesma chave: aqui a divergência indica
+                # rotação de certificado ainda não registrada na base.
+                findings.append(ctx.finding("M10", "autenticidade", "Certificado do Roblox ausente da base local",
+                    {"target": target, "signatarios": result["signatarios"], "instalador": installer,
+                     "limite": "Instalado pela Play Store. Atualize a base com o novo certificado do Roblox."},
+                    "INFORMATIVO", "artifact"))
+                return
+            store = installer in STORE_INSTALLERS
+            evidence = {"target": target, "package": result["package"], "sha256": result["sha256"],
+                        "signatarios": result["signatarios"], "resultado": outcome,
+                        "instalador": info.get("installerPackageName", "não informado") if installed else "arquivo",
+                        "limite": "O certificado difere dos publicados pelo Roblox. Lojas alternativas podem reassinar; "
+                                  "fora delas, indica cliente reconstruído (padrão dos executores mobile)."}
+            if not installed:
+                evidence["path"] = target
+            findings.append(ctx.finding("M10", "cliente modificado",
+                                        ("Roblox instalado" if installed else "APK do Roblox") + " com assinatura não oficial",
+                                        evidence, "INDÍCIO" if store else "PROVÁVEL", "hint" if store else "modded_client"))
+            return
         if blocked or disguise or outcome == "CONFLITO DE REFERÊNCIAS":
             evidence = {"target": target, "package": result["package"], "sha256": result["sha256"],
                         "resultado": outcome, "version_code": result["version_code"], "rotulo_roblox": result["rotulo_roblox"]}

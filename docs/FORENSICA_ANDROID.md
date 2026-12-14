@@ -60,6 +60,22 @@ A comparação é local. O relatório inclui as coincidências e diferenças dos
 
 A verificação de ferramentas procura nomes de executáveis no PATH. Isso inclui ALEAPP, AndroidQF, MVT, Battery Historian, Plaso, ABX, AVBTool, SQLite, Autopsy, Sleuth Kit, F2FS, EROFS, Volatility, JADX, APKTool, Androguard e MobSF. O resultado informa disponibilidade pelo nome e não valida a versão, a autenticidade nem o uso da ferramenta. O WARP não instala nem executa esses utilitários.
 
+## Anti-bypass (M12)
+
+| Sinal | Fonte | Requer | Leitura |
+|---|---|---|---|
+| Remoção recente sem explicação | mtime da pasta x ctime dos itens | nada | Pasta alterada nas últimas 2 h sem item correspondente: algo foi apagado ou movido para fora. Em pasta de executor é PROVÁVEL. |
+| Datas no futuro | mtime dos arquivos permitidos | nada | Mais de 18 h à frente indica relógio atrasado depois da criação. Até 18 h é tolerado (ZIP guarda hora local sem fuso). |
+| Relógio x servidor | cabeçalho `Date` de `www.roblox.com` | testes de rede | Diferença de 1 h ou mais. Se o relógio invalidar o TLS, só a data é lida sem validação. |
+| MTP | `sys.usb.state` | nada | Transferência de arquivos ativa durante a call. |
+| Lixeiras | `.Trash`, `.trashed-*` em pastas permitidas | nada | Executor ou script apagado que ainda existe. |
+| Apps removidos mantendo dados | `pm list packages -u` x `-3` | lista de apps | `pm uninstall -k` deixa o pacote só na lista `-u`. |
+| Perfis paralelos | `pm list users` | ADB/Shizuku | Pasta Segura, perfil de trabalho, Segundo Espaço, apps duplicados. |
+| Kernel | `/proc/version`, `/proc/sys/kernel/tainted`, `/sys/module` | nada | Marcas de KernelSU/APatch e drivers de leitura de memória (rwProcMem). |
+| Varredura profunda | `toybox find` por área | nada; ADB/root ampliam | Pastas com marca + estrutura, `autoexec` + `workspace`, `.iy`, `.rfld`, `.rbxl`, `frida-server`. |
+
+A memória do Roblox (M7) só é lida com root e autorização própria. O scanner planeja as regiões no Python, porque o `sh` do Android usa inteiros de 32 bits, e lê até 192 MiB de regiões do alocador nativo com `dd`. O `grep` retorna apenas contagens dos nomes da API de executor.
+
 ## Limites
 
 As consultas existentes de root, módulos carregados, processo ativo, uso do jogo, assinatura do APK, proxy e DNS continuam nos respectivos módulos. Os diagnósticos adicionais não coletam RAM bruta, partições, registros apagados, bancos privados de apps, notificações, mensagens, localização, dados de SIM, tráfego Bluetooth, imagens recentes nem bugreports completos. Ferramentas de aquisição física e suítes comerciais não estão integradas. O WARP não altera permissões do Android para obter esses dados.

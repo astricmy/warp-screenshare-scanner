@@ -75,9 +75,17 @@ def render_text(report, *, include_extra_tas=False):
             for key, label in (("caminho_android","Caminho Android"), ("path","Caminho"), ("caminho","Caminho"),
                                ("local","Local"), ("domain","Domínio"), ("package","Pacote"), ("trecho","Trecho"),
                                ("sha256","SHA-256"), ("prioridade_ia","Triagem local de IA"),
-                               ("motivo_ia","Motivo da sugestão"), ("limite","Limite da evidência")):
-                if key in e:
-                    lines.append(f"   {label}: {e[key]}")
+                               ("motivo_ia","Motivo da sugestão"), ("subpastas_executor","Subpastas de executor"),
+                               ("scripts","Scripts"), ("hubs","Hubs"), ("funcoes","Funções de executor"),
+                               ("certificado_sha256","Certificado"), ("estado","Estado"),
+                               ("minutos_antes_do_scan","Minutos antes do scan"), ("diferenca_horas","Diferença em horas"),
+                               ("marcadores","Marcadores"), ("modulos","Módulos"), ("fontes","Fontes"),
+                               ("observacao","Observação"), ("limite","Limite da evidência")):
+                if key in e and e[key] not in ([], "", None):
+                    value = e[key]
+                    if isinstance(value, list):
+                        value = ", ".join(str(item.get("nome", item) if isinstance(item, dict) else item) for item in value[:12])
+                    lines.append(f"   {label}: {value}")
         if f.get("review"):
             lines.append("   Revisão: " + f["review"])
     if not report["findings"]:

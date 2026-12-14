@@ -68,8 +68,8 @@ function coverageCard(lines, footer, timestamp, report) {
     modules.PARCIAL.length + (modules.PARCIAL.length === 1 ? " parcial" : " parciais"),
     modules["NÃO VERIFICADO"].length + " sem verificação"].filter(s => !s.startsWith("0 "));
   const names = ["Instalação", "Perfil", "Pacotes e arquivos", "Rastros", "Downloads", "Sistema",
-    "Processos e memória", "Scripts e clipboard", "Uso e reinício", "Assinatura do APK", "Rede"];
-  const rows = Array.isArray(report?.modules) ? report.modules.slice(0, 11) : [];
+    "Processos e memória", "Scripts e clipboard", "Uso e reinício", "Assinatura do APK", "Rede", "Anti-bypass"];
+  const rows = Array.isArray(report?.modules) ? report.modules.slice(0, 12) : [];
   if (rows.length) {
     const statuses = ["OK", "PARCIAL", "NÃO VERIFICADO"];
     const labels = ["Concluídos", "Parciais", "Sem verificação"];

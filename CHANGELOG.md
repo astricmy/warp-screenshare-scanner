@@ -1,5 +1,16 @@
 # Histórico
 
+## 0.4.0 — Varredura profunda e anti-bypass (não publicada)
+
+- Corrige a pasta do Delta não detectada: pastas de executor são reconhecidas pela estrutura (Autoexec, Workspace, Scripts, hubs) e não apenas por nomes com "executor". Pastas renomeadas, ocultas com ponto e o workspace dentro de `Android/data/com.roblox.client/files` também entram. A pasta com estrutura passa a pesar no veredito.
+- Lê APKs, XAPKs e ZIPs pelo conteúdo em Python puro (manifesto binário, `libroblox.so`, certificado v1/v2/v3). Clientes Roblox reassinados ou clonados são reconhecidos mesmo com nome disfarçado e sem `apksigner`.
+- Consulta apps instalados sem ADB pelo próprio Termux. Relata clones do Roblox e ferramentas de ocultação, clonagem, limpeza, GameGuardian e Lucky Patcher, ignorando apps de fãs.
+- Novo M12 anti-bypass: remoções recentes sem explicação, datas no futuro, relógio x servidor, MTP, lixeiras, apps removidos mantendo dados, perfis paralelos e marcas de kernel sem root.
+- A busca nativa de `.tas` também procura pastas e arquivos de executor em todas as áreas acessíveis.
+- Com root e autorização, procura na memória do Roblox a API registrada por executores, com limiar contra scripts anti-exploit.
+- Shizuku (`rish`) funciona como alternativa ao ADB sem fio.
+- Correlação entre fontes independentes no relatório; o Worker exibe a cobertura do M12.
+
 ## 0.3.4 — Privacidade no Termux e cobertura de memória
 
 - O Termux mostra o andamento e a confirmação de envio. O relatório, a lista de achados e o JSON ficam fora do terminal, inclusive em simulação. A opção V abre o TXT em um leitor escolhido pelo jogador.

@@ -82,7 +82,7 @@ def consent_screen():
     • Uso do Roblox nas últimas 72 horas.
       Deixe o jogo aberto em segundo plano
       para conferir memória e bibliotecas.
-      Apenas métricas e mapas, sem ler a RAM bruta.
+      A leitura da RAM só ocorre com sua autorização.
     • Perfil público do Roblox, se informado.
       O código na descrição confirma a posse.
 
@@ -99,8 +99,9 @@ def consent_screen():
         return None
     return {"clipboard":yes_no("Autoriza uma leitura do clipboard atual?"),
             "files":yes_no("Arquivos • Examinar nomes, datas, hashes, textos, scripts e logs nas pastas autorizadas, incluindo Download e Roblox? A busca por nomes .tas inclui todas as áreas acessíveis, apps, sistema, SD e USB. Caminhos encontrados entram no relatório."),
-            "installed_apps":yes_no("Autoriza consultar por ADB/root os nomes dos apps instalados para procurar marcas de executores? Só correspondências entram no relatório."),
+            "installed_apps":yes_no("Autoriza consultar os nomes dos apps instalados para procurar executores, clones do Roblox e ferramentas de ocultação? Só correspondências entram no relatório."),
             "kernel_inventory":yes_no("Autoriza, se possível, ler via root/ADB somente os nomes de módulos em /proc/modules? Não lê memória."),
+            "memory_scan":yes_no("Memória • Com root, procurar na RAM do Roblox nomes de funções usadas por executores? Só nomes e contagens entram no relatório."),
             "frida_probe":yes_no("Frida • Verificar processos, sockets, bibliotecas e até 250 linhas de log do jogo? Sem injeção nem envio de logs brutos."),
             "ai_analysis":yes_no("IA • Enviar apenas totais, pontuação e cobertura à OpenAI via servidor da equipe? Pode consumir créditos."),
             "discord":yes_no("Quer informar seu nick do Discord para o relatório?"),

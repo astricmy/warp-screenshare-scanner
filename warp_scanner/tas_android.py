@@ -8,6 +8,8 @@ import shlex
 import subprocess
 import time
 
+from .core import adb_prefix
+
 
 _TOYBOX = "/system/bin/toybox"
 _MAX_OUTPUT = 4 * 1024 * 1024
@@ -55,7 +57,7 @@ exec /system/bin/toybox find . "$@" 2>/dev/null
 """
 
 
-def _argv(ctx, area, capability, seconds):
+def _argv(ctx, area, capability, seconds, selection=None):
     root = PurePosixPath(area.path.as_posix())
     system = (getattr(area, "kind", "") == "system" and len(root.parts) >= 2
               and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]*", root.parts[1])
@@ -76,18 +78,16 @@ def _argv(ctx, area, capability, seconds):
         # -path interpreta padrões mesmo quando o argumento já está entre aspas.
         literal = re.sub(r"([*?\[\\])", r"\\\1", "./" + relative.as_posix())
         expression.extend(["-path", literal, "-prune", "-o"])
-    expression.extend(["-type", "f", "-iname", "*.tas", "-print0"])
+    expression.extend(selection or ["-type", "f", "-iname", "*.tas", "-print0"])
     command = [_TOYBOX, "timeout", "-s", "KILL", str(seconds), "/system/bin/sh", "-c",
                _FIND, "tas-find", str(root), *expression]
     if capability == "none":
         return command
     if capability == "root" and ctx.privilege.get("root"):
         return ["su", "-c", shlex.join(command)]
-    serial = getattr(ctx.args, "adb_serial", "") or ""
-    if (capability == "adb" and ctx.privilege.get("adb")
-            and re.fullmatch(r"(?:127\.0\.0\.1|localhost):[0-9]{1,5}", serial)
-            and 0 < int(serial.rsplit(":", 1)[1]) <= 65535):
-        return ["adb", "-s", serial, "shell", "-T", shlex.join(command)]
+    prefix = adb_prefix(ctx, tty=True) if capability == "adb" else None
+    if prefix:
+        return prefix + [shlex.join(command)]
     raise ValueError("Acesso indisponível")
 
 
@@ -121,12 +121,12 @@ def _capture(argv, timeout):
                 proc.kill()
 
 
-def scan_area(ctx, area, capability, timeout):
+def scan_area(ctx, area, capability, timeout, selection=None, accept=None):
     """Retorna caminhos absolutos observados, cobertura e motivo sem stderr."""
     if timeout <= 0:
         return [], "NÃO VERIFICADO", "Sem tempo restante para esta área."
     try:
-        argv = _argv(ctx, area, capability, max(1, math.ceil(timeout)))
+        argv = _argv(ctx, area, capability, max(1, math.ceil(timeout)), selection)
         output, outcome = _capture(argv, timeout)
     except (OSError, ValueError):
         return [], "NÃO VERIFICADO", "Área ou ferramenta de busca indisponível."
@@ -147,7 +147,8 @@ def scan_area(ctx, area, capability, timeout):
             malformed = True
             continue
         parts = name[2:].split("/")
-        if not name.startswith("./") or not name.casefold().endswith(".tas") or any(p in ("", ".", "..") for p in parts):
+        accepted = accept(parts[-1]) if accept else name.casefold().endswith(".tas")
+        if not name.startswith("./") or not accepted or any(p in ("", ".", "..") for p in parts):
             malformed = True
             continue
         if len(paths) == _MAX_PATHS:

@@ -67,6 +67,19 @@ def run_command(argv, timeout=8, max_bytes=262144):
         proc.stdout.close()
 
 
+def adb_prefix(ctx, tty=False):
+    """Prefixo do shell com uid 2000: ADB local pareado ou Shizuku (rish)."""
+    privilege = getattr(ctx, "privilege", {}) or {}
+    if not privilege.get("adb"):
+        return None
+    serial = getattr(getattr(ctx, "args", None), "adb_serial", None) or ""
+    if re.fullmatch(r"(?:127\.0\.0\.1|localhost):[0-9]{1,5}", serial) and 0 < int(serial.rsplit(":", 1)[1]) <= 65535:
+        return ["adb", "-s", serial, "shell"] + (["-T"] if tty else [])
+    if privilege.get("adb_via") == "shizuku":
+        return ["rish", "-c"]
+    return None
+
+
 class Context:
     def __init__(self, args, signatures, settings, consent, storage):
         self.args, self.signatures, self.settings = args, signatures, settings
@@ -80,9 +93,10 @@ class Context:
                 return CommandResult(False, reason="Root não confirmado")
             argv = ["su", "-c", shlex.join([str(x) for x in argv])]
         elif requires == "adb":
-            if not self.privilege.get("adb") or not getattr(self.args, "adb_serial", None):
+            prefix = adb_prefix(self)
+            if not prefix:
                 return CommandResult(False, reason="ADB local não conectado")
-            argv = ["adb", "-s", self.args.adb_serial, "shell", shlex.join([str(x) for x in argv])]
+            argv = prefix + [shlex.join([str(x) for x in argv])]
         return run_command([str(x) for x in argv], timeout, max_bytes)
 
     def finding(self, module, category, description, evidence, level, weight_key,

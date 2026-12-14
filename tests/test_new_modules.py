@@ -21,7 +21,9 @@ class NewModuleTests(unittest.TestCase):
         base = {"roblox":{"official_certificates_sha256":[sha]}}
         self.assertEqual(authenticity.classify(base,"com.roblox.client","1","",[sha],[]),"COMPATÍVEL COM REFERÊNCIA")
         self.assertEqual(authenticity.classify(base,"com.example.fake","1","",[sha],[]),"INCONCLUSIVO")
-        self.assertEqual(authenticity.classify(base,"com.roblox.client","1","",["b"*64],[]),"INCONCLUSIVO")
+        # Executores mobile são o Roblox reassinado: signatário fora da base é sinal próprio.
+        self.assertEqual(authenticity.classify(base,"com.roblox.client","1","",["b"*64],[]),"SIGNATÁRIO NÃO OFICIAL")
+        self.assertEqual(authenticity.classify({"roblox":{}},"com.roblox.client","1","",["b"*64],[]),"INCONCLUSIVO")
 
     def test_saved_wifi_keeps_no_ssid_or_proxy_secrets(self):
         text = "SSID MinhaRede\nMODE PAC\nPROXY https://user:segredo@proxy.example/conf.pac?privado=1"

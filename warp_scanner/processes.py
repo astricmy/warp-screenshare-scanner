@@ -260,6 +260,103 @@ def linker_diagnostics(ctx, pids):
     return findings, check
 
 
+# Funções globais que o Roblox não expõe e que todo executor registra no Luau.
+# Scripts anti-exploit de jogos citam algumas para testar; um executor carregado
+# registra dezenas ao mesmo tempo. O limiar usa essa diferença.
+EXECUTOR_API = ("identifyexecutor", "getexecutorname", "hookmetamethod", "hookfunction", "getrawmetatable",
+                "setrawmetatable", "getgenv", "getrenv", "getsenv", "getgc", "getconnections",
+                "firetouchinterest", "fireclickdetector", "fireproximityprompt", "checkcaller", "newcclosure",
+                "islclosure", "iscclosure", "getnamecallmethod", "setnamecallmethod", "queue_on_teleport",
+                "getcallingscript", "getscriptbytecode", "setthreadidentity", "getthreadidentity", "cloneref",
+                "gethui", "getcustomasset", "isexecutorclosure", "setclipboard", "getscriptclosure", "setreadonly")
+MEMORY_STRONG = 12
+MEMORY_HINT = 6
+MEMORY_BUDGET = 192 * 1024 * 1024
+# mksh (sh do Android) usa inteiros de 32 bits: os endereços são convertidos em
+# páginas no Python e a shell só repassa números ao dd.
+_MEMORY_SCAN = r'''PATH=/system/bin:/system/xbin
+pid=$1; pattern=$2; shift 2
+export LC_ALL=C
+[ -r "/proc/$pid/maps" ] || exit 2
+if echo x | grep -a x >/dev/null 2>&1; then text=-a; else text=; fi
+[ "$(tr '\000' '\n' <"/proc/$pid/cmdline" | head -n 1)" = com.roblox.client ] || exit 3
+for region in "$@"; do
+  echo WARPREGION
+  dd if="/proc/$pid/mem" bs=4096 skip="${region%:*}" count="${region#*:}" 2>/dev/null
+done | grep $text -o -w -E "WARPREGION|$pattern" | sort | uniq -c'''
+
+
+def memory_regions(maps_text, budget=MEMORY_BUDGET, limit=1500):
+    """Regiões de dados graváveis (heap e anônimas) em páginas, dentro do orçamento.
+
+    Strings do Luau ficam em alocações pequenas do alocador nativo: essas regiões
+    entram primeiro, depois o restante das anônimas.
+    """
+    regions, total = [], 0
+    lines = maps_text.splitlines()[:_MAP_LIMIT]
+    allocator = re.compile(r"\[(?:heap|anon:(?:scudo:primary|scudo:secondary|libc_malloc|jemalloc))")
+    lines.sort(key=lambda line: 0 if allocator.search(line) else 1)
+    for line in lines:
+        row = re.match(r"^([0-9a-fA-F]+)-([0-9a-fA-F]+)\s+(rw[-p]?[ps])\s+\S+\s+\S+\s+\d+\s*(.*)$", line)
+        if not row:
+            continue
+        name = row[4].strip()
+        if name and name != "[heap]" and not name.startswith("[anon:"):
+            continue
+        start, end = int(row[1], 16), int(row[2], 16)
+        size = end - start
+        if size <= 0 or size > 32 * 1024 * 1024 or start % 4096:
+            continue
+        if total + size > budget or len(regions) >= limit:
+            break
+        total += size
+        regions.append(f"{start // 4096}:{size // 4096}")
+    return regions, total
+
+
+def parse_memory_counts(text):
+    counts = {}
+    for line in text.splitlines():
+        row = re.fullmatch(r"\s*([0-9]{1,9})\s+([A-Za-z_]{3,40})\s*", line)
+        if row:
+            counts[row[2]] = int(row[1])
+    regions = counts.pop("WARPREGION", 0)
+    found = {name: counts[name] for name in EXECUTOR_API if name in counts}
+    return regions, found
+
+
+def memory_scan(ctx, pid, maps_text=""):
+    """Procura nomes da API de executores na RAM do Roblox (root + consentimento)."""
+    check = {"name": "Varredura da memória do Roblox", "requires": "root", "status": "NÃO VERIFICADO"}
+    if not ctx.consent.get("memory_scan"):
+        return [], dict(check, reason="Varredura de memória não autorizada.")
+    if not ctx.privilege.get("root"):
+        return [], dict(check, reason="Requer root: o Android só permite ler a memória de outro app com uid 0.")
+    regions, planned = memory_regions(maps_text)
+    if not regions:
+        return [], dict(check, reason="Mapa de memória do processo indisponível para planejar a leitura.")
+    result = ctx.run(["/system/bin/sh", "-c", _MEMORY_SCAN, "warp-mem", pid, "|".join(EXECUTOR_API), *regions],
+                     requires="root", timeout=45, max_bytes=16384)
+    if not result.ok:
+        return [], dict(check, reason="Leitura negada, processo encerrado ou tempo esgotado.")
+    regions, found = parse_memory_counts(result.text)
+    if not regions:
+        return [], dict(check, reason="Nenhuma região de dados legível.")
+    findings = []
+    distinct = len(found)
+    if distinct >= MEMORY_HINT:
+        strong = distinct >= MEMORY_STRONG
+        findings.append(ctx.finding("M7", "memória", "API de executor carregada na memória do Roblox" if strong else
+                                    "Nomes de funções de executor na memória do Roblox",
+            {"funcoes": sorted(found)[:32], "funcoes_distintas": distinct, "regioes_lidas": regions,
+             "local": "Android › Roblox › memória de dados (heap)",
+             "limite": f"O Roblox não registra essas funções. Scripts anti-exploit de jogos citam poucas; a partir de "
+                       f"{MEMORY_STRONG} distintas o padrão é de executor injetado. Só nomes e contagens são guardados."},
+            "PROVÁVEL" if strong else "INDÍCIO", "memory_executor" if strong else "hint", "root"))
+    return findings, dict(check, status="OK", reason=f"{regions} regiões de dados lidas ({planned // 1048576} MiB); "
+                                                     f"{distinct} função(ões) de executor distintas encontradas.")
+
+
 def parse_meminfo(text, pids):
     """Aceita apenas o resumo do processo principal identificado pelo Android."""
     result = []
@@ -354,6 +451,7 @@ def _collect_live(ctx):
     mapped_frida = set()
     maps_read = 0
     maps_incomplete = False
+    main_maps = ""
     for pid in pids:
         status, status_cap, failed = _proc_metadata(ctx, pid, "status", 16384)
         if status and status.ok:
@@ -372,6 +470,8 @@ def _collect_live(ctx):
             if values:
                 memory_totals.append(values)
         maps, maps_cap, failed = _proc_metadata(ctx, pid, "maps", 2 * 1024 * 1024)
+        if maps and maps.ok and pid == pids[0]:
+            main_maps = maps.text
         if maps and maps.ok:
             paths, observed, incomplete = inspect_maps(maps.text)
             mapped_executors.extend(executor_maps(maps.text, getattr(ctx, "signatures", {}).get("entries", [])))
@@ -418,6 +518,11 @@ def _collect_live(ctx):
     checks.append({"name": "RAM residente dos processos Roblox", "requires": required,
                    "status": "OK" if pids and len(resident_kib) == len(pids) else "PARCIAL" if resident_kib else "NÃO VERIFICADO",
                    "reason": "VmRSS por processo em KiB: " + ", ".join(map(str, resident_kib)) if resident_kib else "VmRSS indisponível."})
+    memory_findings, memory_check = memory_scan(ctx, pids[0], main_maps) if pids else ([], {
+        "name": "Varredura da memória do Roblox", "requires": "root", "status": "NÃO VERIFICADO",
+        "reason": "Roblox fechado: deixe o jogo aberto em segundo plano."})
+    findings.extend(memory_findings)
+    checks.append(memory_check)
     frida_data, frida_findings, frida_checks = frida_probe(ctx, pids, mapped_frida)
     findings.extend(frida_findings)
     checks.extend(frida_checks)

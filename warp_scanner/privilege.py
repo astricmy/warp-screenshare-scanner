@@ -94,6 +94,13 @@ def privilege_probe(ctx):
             # ADB root é capacidade ADB, não autoriza presumir su local.
             indicators.append(_indicator("ADB privilegiado", "uid=0 via ADB; su local separado", "adb shell id"))
     indicators.append(_indicator("ADB local", "disponível" if adb else "não pareado ou indisponível", "adb shell id (somente endpoint local informado)"))
+    adb_via = "adb" if adb else ""
+    if not adb and shutil.which("rish"):
+        # Shizuku entrega o mesmo shell (uid 2000) sem depuração sem fio.
+        probe = ctx.run(["rish", "-c", "id"], timeout=6, max_bytes=4096)
+        if probe.ok and re.search(r"\buid=(?:2000|0)(?:\(|\s|$)", probe.text):
+            adb, adb_via = True, "shizuku"
+        indicators.append(_indicator("Shizuku (rish)", "shell ADB disponível" if adb else "instalado, sem autorização ativa", "rish -c id"))
     if root:
         root_result = {"value": True, "reason": "confirmado: su com uid=0" if su_root else "confirmado: processo com uid=0"}
     elif suspects:
@@ -104,7 +111,7 @@ def privilege_probe(ctx):
         root_result = {"value": None, "reason": "sonda de privilégios indisponível"}
     classification = "ROOT_CONFIRMADO" if root else ("ROOT_SUSPEITO" if suspects else ("ADB_SHELL" if adb else "SEM_ROOT" if uid else "NÃO VERIFICADO"))
     mode = "AVANÇADO" if root else ("PADRÃO+" if adb else "PADRÃO")
-    return {"classification": classification, "mode": mode, "root": bool(root), "root_result": root_result, "adb": bool(adb), "indicators": indicators,
+    return {"classification": classification, "mode": mode, "root": bool(root), "root_result": root_result, "adb": bool(adb), "adb_via": adb_via, "indicators": indicators,
             "note": "Ausência de indícios significa root não detectado; não garante ausência de root."}
 
 
