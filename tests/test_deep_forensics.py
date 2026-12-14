@@ -243,19 +243,21 @@ class DeepScanTests(unittest.TestCase):
 
 class AntiBypassTests(unittest.TestCase):
     def test_deleted_entry_is_unexplained_but_created_entry_is_not(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            (root / "keep.txt").write_text("x")
-            old = time.time() - 86400
-            os.utime(root / "keep.txt", (old, old))
-            (root / "gone").mkdir()
-            (root / "gone").rmdir()
-            now = time.time()
-            if os.name == "nt":
-                self.skipTest("ctime do Windows é data de criação; comportamento validado no Linux/Android")
-            self.assertIsNotNone(anti_bypass.unexplained_change(root, now))
-            (root / "novo").mkdir()
-            self.assertIsNone(anti_bypass.unexplained_change(root, time.time()))
+        # Metadados simulados: o ctime real depende do sistema (no Windows é a
+        # criação; no Linux, os.utime também o atualiza para "agora").
+        from unittest.mock import patch
+        now = time.time()
+        old = now - 86400
+        folder = SimpleNamespace(stat=lambda follow_symlinks=False: SimpleNamespace(st_mtime=now - 60))
+        keep = (SimpleNamespace(name="keep.txt"), SimpleNamespace(st_ctime=old, st_mtime=old))
+        with patch.object(anti_bypass, "_entries", return_value=[keep]):
+            self.assertIsNotNone(anti_bypass.unexplained_change(folder, now))
+        created = (SimpleNamespace(name="novo"), SimpleNamespace(st_ctime=now - 60, st_mtime=now - 60))
+        with patch.object(anti_bypass, "_entries", return_value=[keep, created]):
+            self.assertIsNone(anti_bypass.unexplained_change(folder, now))
+        stale = SimpleNamespace(stat=lambda follow_symlinks=False: SimpleNamespace(st_mtime=old))
+        with patch.object(anti_bypass, "_entries", return_value=[keep]):
+            self.assertIsNone(anti_bypass.unexplained_change(stale, now))
 
     def test_future_files_tolerate_zip_timezones(self):
         with tempfile.TemporaryDirectory() as folder:
