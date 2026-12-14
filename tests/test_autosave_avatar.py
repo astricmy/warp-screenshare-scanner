@@ -96,6 +96,9 @@ class AutosaveTests(unittest.TestCase):
             self.assertEqual([p.suffix for p in outputs], [".json", ".txt"])
             self.assertTrue(json.loads(outputs[0].read_text(encoding="utf-8"))["synthetic"])
             self.assertIn(str(outputs[1]), stdout.getvalue())
+            self.assertIn("exemplo.lua", outputs[1].read_text(encoding="utf-8"))
+            for hidden in ("exemplo.lua", "SUSPEITO", "Modelo X", "ACHADOS E LOCALIZAÇÕES", "M8:"):
+                self.assertNotIn(hidden, stdout.getvalue())
             if os.name == "posix":
                 self.assertEqual(stat.S_IMODE(outputs[0].stat().st_mode), 0o600)
 
@@ -144,10 +147,43 @@ class AutosaveTests(unittest.TestCase):
 
     def test_dry_run_persists_local_report_and_never_fetches_avatar(self):
         args = SimpleNamespace(test=False, dry_run=True, output=None, direct=False)
-        with patch("scan.save_report", return_value=True) as save, patch("scan.envelope", return_value={}), \
-                patch("scan.deliver", side_effect=AssertionError), redirect_stdout(io.StringIO()):
+        with patch("scan.save_report", return_value=True) as save, patch("scan.envelope", side_effect=AssertionError), \
+                patch("scan.deliver", side_effect=AssertionError), redirect_stdout(io.StringIO()) as stdout:
             self.assertEqual(scan.finish_report(fixture(), [], args), 0)
             save.assert_called_once()
+            self.assertNotIn("profile_url", stdout.getvalue())
+
+    def test_viewer_requires_explicit_request_and_never_authorizes_delivery(self):
+        report = fixture()
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as stdout:
+            args = SimpleNamespace(test=False, dry_run=False, output=Path(folder), direct=False)
+            with patch("scan.render_text", return_value="PRIVATE_RESULT"), \
+                    patch("builtins.input", side_effect=["V", "n"]), patch("scan.deliver") as deliver, \
+                    patch("scan.ui.run_command", return_value=SimpleNamespace(ok=True)) as viewer:
+                self.assertEqual(scan.finish_report(report, [], args), 0)
+            deliver.assert_not_called()
+            viewer.assert_called_once()
+            cmd = viewer.call_args.args[0]
+            self.assertEqual(cmd[:5], ["termux-open", "--chooser", "--view", "--content-type", "text/plain"])
+            self.assertEqual(Path(cmd[-1]).read_text(encoding="utf-8"), "PRIVATE_RESULT")
+            self.assertNotIn("PRIVATE_RESULT", stdout.getvalue())
+            self.assertNotIn("profile_url", stdout.getvalue())
+
+    def test_read_failure_and_invalid_answer_cannot_trigger_send(self):
+        args = SimpleNamespace(test=False, dry_run=False, output=None, direct=False)
+        with redirect_stdout(io.StringIO()), patch("scan.save_report", return_value=True), \
+                patch("scan.ui.open_text", return_value=False), patch("builtins.input", side_effect=["ver", "?", "não"]), \
+                patch("scan.deliver", side_effect=AssertionError):
+            self.assertEqual(scan.finish_report(fixture(), [], args), 0)
+
+    def test_positive_answer_sends_without_opening_viewer(self):
+        args = SimpleNamespace(test=False, dry_run=False, output=None, direct=False)
+        report = fixture()
+        with redirect_stdout(io.StringIO()), patch("scan.save_report", return_value=True), \
+                patch("scan.ui.open_text", side_effect=AssertionError), patch("builtins.input", return_value="S"), \
+                patch("scan.deliver", return_value=True) as deliver:
+            self.assertEqual(scan.finish_report(report, [], args), 0)
+            deliver.assert_called_once_with(report, [], False)
 
     def test_fetch_failure_sends_without_thumbnail(self):
         report = fixture()

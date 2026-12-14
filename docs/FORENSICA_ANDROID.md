@@ -24,6 +24,12 @@ Com autorização para o histórico, M9 também consulta as fontes abaixo.
 
 O contador global de boots, se disponível, fica na cobertura de M9. O horário de um evento do Android e a estimativa de início do kernel podem diferir.
 
+## Memória do Roblox
+
+Mantenha o jogo aberto em segundo plano. M7 consulta as métricas e os mapas de memória disponíveis no Android. RSS indica a memória residente. PSS divide o custo das páginas compartilhadas entre os processos. Se houver vários processos, o resumo mostra o maior valor disponível de cada métrica. Os valores não são somados e não geram pontos.
+
+Se faltar RSS ou PSS, o scanner tenta o resumo do serviço Android com `dumpsys meminfo -s com.roblox.client`. Ele exige o cabeçalho exato do processo principal e confere o PID quando disponível. Uma leitura parcial de RAM pode aparecer com mapas indisponíveis. O TXT detalha a cobertura de cada fonte. O JSON mantém os valores em KiB. Nenhuma dessas consultas extrai conteúdo bruto da RAM.
+
 ## Verificações do jogo e do sistema
 
 M1 reutiliza as informações de instalação já obtidas para verificar a opção `DEBUGGABLE` no pacote do Roblox do perfil principal. Os itens seguintes dependem da autorização para diagnósticos adicionais. As leituras privilegiadas usam apenas o acesso que o jogador já autorizou. M7 consulta o processo atual antes das fontes adicionais e reserva até 24 segundos para estas últimas.

@@ -331,7 +331,9 @@ def message(report, avatar=False):
                 *(f"{when(f['time'])} • {span(f['description'], 58)}" for f in report["timeline"][:3])]
     add("Achados e linha do tempo", [*extra[:3], *timeline, "Lista completa dos registros retidos nos anexos."], min(650 if ai_review else 850, budget//3 if ai_review else budget//2))
     critical = [f"{m['module']} • {LABELS.get(m['module'], 'Verificação')}: {m['status']}" for m in report["modules"]]
-    add("Cobertura e integridade", [report["notice"], "Integridade: " + span(report["integrity"].get("status", "NÃO VERIFICADO")), *critical], max(0, budget-950) if ai_review else budget)
+    ram = module(report, "M7").get("data", {}).get("resumo_memoria")
+    memory = "Memória do Roblox · " + (span(ram, 140) if ram else "sem leitura")
+    add("Cobertura e integridade", [memory, "Integridade: " + span(report["integrity"].get("status", "NÃO VERIFICADO")), *critical, report["notice"]], max(0, budget-950) if ai_review else budget)
     ai_review = report.get("ai_review")
     if ai_review:
         ai_lines = [ai_review.get("summary", "Análise não disponível.")]

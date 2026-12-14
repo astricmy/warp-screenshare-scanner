@@ -68,8 +68,12 @@ class CaptureTest(unittest.TestCase):
             stack.enter_context(patch.object(capture.sys.stdin, "isatty", return_value=True))
             stack.enter_context(patch.object(capture.sys.stdout, "isatty", return_value=True))
             stack.enter_context(patch.object(capture.shutil, "which", return_value="termux-open"))
-            stack.enter_context(patch("builtins.input", side_effect=["1", "VER"]))
-            stack.enter_context(patch("builtins.print"))
+            stack.enter_context(patch("builtins.input", side_effect=["VER", "1", "VER"]))
+            printed = stack.enter_context(patch("builtins.print"))
+            def view_list(path):
+                self.assertEqual(path.read_text(encoding="utf-8"), "1. Download/exemplo.lua\n")
+                return True
+            stack.enter_context(patch.object(capture, "open_text", side_effect=view_list))
             stack.enter_context(patch.object(capture, "yes_no", side_effect=[consent, accept]))
             stack.enter_context(patch.object(capture.time, "sleep"))
             raw = sample() if image is None else image
@@ -82,6 +86,7 @@ class CaptureTest(unittest.TestCase):
             viewer = stack.enter_context(patch.object(capture.subprocess, "run", side_effect=view))
             r = report()
             attachments = capture.review(context(), r)
+            self.assertNotIn("exemplo.lua", str(printed.call_args_list))
             self.assertEqual(list(tmp.iterdir()), [])
             return r, attachments, reader.call_count, viewer.call_count
 

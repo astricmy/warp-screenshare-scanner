@@ -260,10 +260,58 @@ def linker_diagnostics(ctx, pids):
     return findings, check
 
 
+def parse_meminfo(text, pids):
+    """Aceita apenas o resumo do processo principal identificado pelo Android."""
+    result = []
+    blocks = re.split(r"(?m)^[ \t]*\*\* MEMINFO in pid ", text)[1:]
+    for block in blocks:
+        header = re.match(r"([0-9]{1,7}) \[com\.roblox\.client\] \*\*[ \t]*\r?\n", block)
+        if not header or not 0 < int(header[1]) <= 4194304 or (pids and header[1] not in pids):
+            continue
+        values = {k: int(v) for k, v in re.findall(r"\bTOTAL (PSS|RSS):[ \t]+(\d{1,10})\b", block)}
+        if values:
+            result.append(values)
+    return result if len(result) == 1 else []
+
+
+def memory_summary(module):
+    data = module.get("data") or {}
+    if "roblox_running" not in data:
+        return "Sem leitura. Verifique o acesso por ADB ou root."
+    if not data["roblox_running"] and not data.get("meminfo_kib"):
+        return "Processo não localizado. Deixe o Roblox aberto."
+    rollup = data.get("smaps_rollup_kib", [])
+    fallback = data.get("meminfo_kib", [])
+    rss = data.get("ram_residente_kib") or [v["Rss"] for v in rollup if "Rss" in v] or [v["RSS"] for v in fallback if "RSS" in v]
+    pss = [v["Pss"] for v in rollup if "Pss" in v] or [v["PSS"] for v in fallback if "PSS" in v]
+    parts = [f"{key} {max(samples)/1024:.1f} MiB" for key, samples in (("RSS", rss), ("PSS", pss)) if samples]
+    maps = data.get("mapas_observados", {})
+    parts.append(f"{maps['regiões']} regiões, {maps.get('executáveis', 0)} executáveis"
+                 if maps.get("regiões") else "mapas indisponíveis")
+    if not rss and not pss and not maps.get("regiões"):
+        return "Android não forneceu métricas nem mapas."
+    if fallback:
+        parts.append("via meminfo")
+    return " · ".join(parts)
+
+
 def collect(ctx):
     # Consultar primeiro o processo atual. Fontes persistentes podem demorar
     # ou estar indisponíveis sem invalidar os dados já coletados.
     result = _collect_live(ctx)
+    data = result["data"]
+    pids = data.pop("_pids", [])
+    if "roblox_running" in data and (not data["ram_residente_kib"] or not any("Pss" in v for v in data["smaps_rollup_kib"])):
+        raw, cap, _ = query(ctx, ["dumpsys", "meminfo", "-s", PACKAGE], timeout=5, max_bytes=131072)
+        metrics = parse_meminfo(raw.text, pids) if raw.ok else []
+        data["meminfo_kib"] = metrics
+        result["checks"].append({"name": "RAM pelo serviço do Android", "requires": cap,
+            "status": "PARCIAL" if metrics else "NÃO VERIFICADO",
+            "reason": "Resumo do processo confirmado. Não inclui mapas." if metrics else "Resumo do processo indisponível."})
+        if metrics:
+            data["roblox_running"] = True
+            result["status"] = "PARCIAL"
+    data["resumo_memoria"] = memory_summary(result)
     from .forensics import collect as collect_deep_artifacts
     try:
         deep, findings, checks = collect_deep_artifacts(ctx)
@@ -375,4 +423,4 @@ def _collect_live(ctx):
     checks.extend(frida_checks)
     checks.append({"name": "Portas e processos renomeados", "requires": "root", "status": "NÃO VERIFICADO", "reason": "Não varre conexões nem lista todos os processos; nomes podem ser ocultados."})
     partial = completed or resident_kib or memory_totals or kernel_check["status"] == "OK" or coverage["status"] == "PARCIAL" or exit_check["status"] in ("OK", "PARCIAL") or frida_data["status"] == "PARCIAL" or findings
-    return {"module": "M7", "requires": "adb", "status": "PARCIAL" if partial else "NÃO VERIFICADO", "reason": "Metadados do Roblox e sondas opcionais de Frida/kernel; fontes profundas retêm somente marcadores filtrados.", "findings": findings, "data": {"roblox_running": bool(pids), "completed_queries": completed, "ram_residente_kib": resident_kib, "smaps_rollup_kib": memory_totals, "mapas_observados": dict(map_counts), "bibliotecas_com_alias": len(seen_mapped), "frida": frida_data, "kernel_modules": kernel_data, "encerramentos_android": exit_events}, "checks": checks}
+    return {"module": "M7", "requires": "adb", "status": "PARCIAL" if partial else "NÃO VERIFICADO", "reason": "Metadados do Roblox e sondas opcionais de Frida/kernel; fontes profundas retêm somente marcadores filtrados.", "findings": findings, "data": {"_pids": pids, "roblox_running": bool(pids), "completed_queries": completed, "ram_residente_kib": resident_kib, "smaps_rollup_kib": memory_totals, "mapas_observados": dict(map_counts), "bibliotecas_com_alias": len(seen_mapped), "frida": frida_data, "kernel_modules": kernel_data, "encerramentos_android": exit_events}, "checks": checks}

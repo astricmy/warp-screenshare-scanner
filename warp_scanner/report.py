@@ -93,6 +93,8 @@ def render_text(report, *, include_extra_tas=False):
     lines.extend(["", "COBERTURA POR MÓDULO"])
     for m in report["modules"]:
         lines.append(f"{m['module']} • {LABELS.get(m['module'], 'Verificação')} — {m['status']}")
+        if m["module"] == "M7" and m.get("data", {}).get("resumo_memoria"):
+            lines.append("  Memória do Roblox · " + m["data"]["resumo_memoria"])
         for c in m.get("checks", []):
             lines.append(f"  {c['name']}: {c['status']} • {c.get('reason', '')}")
     ai_review = report.get("ai_review")

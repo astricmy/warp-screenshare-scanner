@@ -55,25 +55,41 @@ function findingRows(lines) {
   return output.join("\n");
 }
 
-function coverageCard(lines, footer, timestamp) {
+function coverageCard(lines, footer, timestamp, report) {
   const modules = { OK: [], PARCIAL: [], "NÃO VERIFICADO": [] };
   const body = [];
   for (const line of lines) {
     const match = /^M\d+ • (.+): (OK|PARCIAL|NÃO VERIFICADO)$/.exec(line);
     if (match) modules[match[2]].push(match[1]);
     else if (line.startsWith("Integridade: ")) body.push("**Integridade** · " + line.slice(13));
+    else if (line.startsWith("Memória do Roblox · ")) body.unshift("**Memória do Roblox**\n" + line.slice("Memória do Roblox · ".length));
   }
   const totals = [modules.OK.length + (modules.OK.length === 1 ? " completo" : " completos"),
     modules.PARCIAL.length + (modules.PARCIAL.length === 1 ? " parcial" : " parciais"),
     modules["NÃO VERIFICADO"].length + " sem verificação"].filter(s => !s.startsWith("0 "));
-  if (totals.length) body.unshift(totals.join("  ·  "));
+  const names = ["Instalação", "Perfil", "Pacotes e arquivos", "Rastros", "Downloads", "Sistema",
+    "Processos e memória", "Scripts e clipboard", "Uso e reinício", "Assinatura do APK", "Rede"];
+  const rows = Array.isArray(report?.modules) ? report.modules.slice(0, 11) : [];
+  if (rows.length) {
+    const statuses = ["OK", "PARCIAL", "NÃO VERIFICADO"];
+    const labels = ["Concluídos", "Parciais", "Sem verificação"];
+    const byState = statuses.map((status, i) => {
+      const list = names.filter((_, n) => rows.some(m => m?.module === "M" + (n + 1) && m.status === status));
+      return list.length ? "**" + labels[i] + "** · " + list.join(", ") : "";
+    }).filter(Boolean);
+    const checks = rows.flatMap(m => Array.isArray(m?.checks) ? m.checks : []);
+    const counts = statuses.map(state => checks.filter(c => c?.status === state).length);
+    if (report.synthetic) byState.push("Simulação · nenhum aparelho consultado.");
+    else if (checks.length) byState.push("Verificações · " + counts[0] + " completas, " + counts[1] + " parciais, " + counts[2] + " sem leitura");
+    body.push(...byState);
+  } else if (totals.length) body.unshift(totals.join("  ·  "));
   body.push("Revise os achados antes de decidir. Detalhes no TXT e no JSON.");
   const card = { title: "Cobertura", color: slate, description: body.join("\n"), timestamp };
   if (footer) card.footer = { text: footer.text.replace(/^.*? • Scan /, "Scan ") };
   return card;
 }
 
-export function organizePayload(payload) {
+export function organizePayload(payload, report) {
   const [main, ...details] = payload.embeds;
   if (!main.description?.startsWith("👤 **Roblox User:") || main.fields) return payload;
   const rows = sections(main.description);
@@ -136,7 +152,7 @@ export function organizePayload(payload) {
   if (fileStats.length) checks.push(findingRows(fileStats));
   cards.push({ title: "Verificações", color: accent, description: checks.join("\n") });
   const coverage = details.find(d => d.title === "Cobertura e integridade");
-  cards.push(coverageCard(coverage?.description?.split("\n") || [], main.footer, main.timestamp));
+  cards.push(coverageCard(coverage?.description?.split("\n") || [], main.footer, main.timestamp, report));
   // O parecer auxiliar completo permanece nos anexos. Não repetir a linha do tempo inteira.
   const size = cards.reduce((n, c) => n + c.title.length + c.description.length + (c.footer?.text.length || 0), 0);
   if (size > 6000 || cards.some(c => c.description.length > 4096 || c.footer?.text.length > 2048)) return payload;

@@ -15,7 +15,7 @@ import time
 import uuid
 
 from .core import now
-from .ui import yes_no, choice
+from .ui import yes_no, choice, open_text
 
 MAX_PNG_BYTES = 4 * 1024 * 1024
 MAX_PIXELS = 16_777_216
@@ -136,6 +136,28 @@ def _paths(report):
     return result
 
 
+def _choose_path(choices, tmpdir):
+    """Mostra a lista em um leitor local, sem gravar achados no histórico do terminal."""
+    if not choice("Digite VER para escolher uma pasta em outro app. Enter pula a captura: ",
+                  {"v", "ver"}, {""}):
+        return None
+    fd, name = tempfile.mkstemp(dir=tmpdir, prefix="warp-pastas-", suffix=".txt")
+    path = Path(name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            for index, (_, candidate) in enumerate(choices, 1):
+                stream.write(f"{index}. {candidate}\n")
+        if not open_text(path):
+            print("Não foi possível abrir a lista em outro app.")
+            return None
+        number = input("Número do arquivo no leitor (Enter cancela): ").strip()
+        if re.fullmatch(r"[0-9]{1,5}", number) and 1 <= int(number) <= len(choices):
+            return choices[int(number) - 1]
+        return None
+    finally:
+        path.unlink(missing_ok=True)
+
+
 def review(ctx, report):
     """Atualiza report['capture'] só com metadados. Retorna zero ou um anexo de transporte."""
     def skip(reason):
@@ -158,21 +180,12 @@ def review(ctx, report):
     choices = _paths(report)
     if not choices:
         return skip("Sem achado de arquivo com caminho para conferir.")
-    print("Escolha o achado cuja pasta você quer mostrar. Enter cancela.")
-    for index, (_, path) in enumerate(choices, 1):
-        print(f"{index}. {path}")
     try:
-        number = input("Número do achado: ").strip()
-        if not re.fullmatch(r"[0-9]{1,5}", number) or not 1 <= int(number) <= len(choices):
+        selected = _choose_path(choices, tmpdir)
+        if selected is None:
             return skip("Nenhum achado selecionado.")
-        finding_id, path = choices[int(number) - 1]
-        if not getattr(ctx.args, "plain", False) and os.environ.get("TERM") != "dumb":
-            print("\033[2J\033[H", end="")
-        finding = next(item for item in report.get("findings", []) if item.get("id") == finding_id)
-        print("WARP SCREENSHARE • REVISÃO DO ACHADO")
-        print(finding.get("description", "Arquivo selecionado"))
-        print(path)
-        print(f"Prepare o gerenciador de arquivos na pasta de {path} e volte ao Termux.")
+        finding_id, path = selected
+        print("Abra a pasta escolhida no gerenciador de arquivos e volte ao Termux.")
         print("A imagem incluirá a tela INTEIRA exatamente como estiver, inclusive notificações.")
         print("Oculte dados pessoais. Após confirmar, terá 10 segundos para voltar à pasta.")
         if not yes_no("Autoriza UMA captura integral após a contagem e sua abertura em um visualizador local?"):

@@ -30,7 +30,7 @@ def positive(value):
 
 def arguments(argv=None):
     parser=argparse.ArgumentParser(description="WARP SCREENSHARE — análise estática com consentimento")
-    for flag,help_text in [("test","Dados fictícios em memória; sem coleta nem rede"),("dry-run","Coleta consentida; mostra relatório sem enviar"),("plain","Terminal em ASCII e sem cores"),("adb","Guia de pareamento ADB no próprio celular"),("direct","Envio direto explícito para bancada da staff")]:
+    for flag,help_text in [("test","Simulação sem coleta ou rede. Use --output para salvar"),("dry-run","Salva TXT e JSON no aparelho sem enviar ao Discord"),("plain","Terminal em ASCII e sem cores"),("adb","Guia de pareamento ADB no próprio celular"),("direct","Envio direto explícito para bancada da staff")]:
         parser.add_argument("--"+flag,action="store_true",help=help_text)
     parser.add_argument("--window-days",type=positive,default=14)
     parser.add_argument("--max-file-kb",type=positive,default=512)
@@ -134,16 +134,21 @@ def save_report(report, destination=None, captures=None):
     for item in (captures or []) if not private else ():
         if item.get("filename") == f"prova_{scan_id}.png" and item.get("content_type") == "image/png":
             files.append((item["filename"], lambda image=item: base64.b64decode(image["content"], validate=True)))
-    success = True
+    written = []
     for filename, encode in files:
         path = destination / filename
         try:
             _write_private(path, encode())
-            print(f"Salvo neste aparelho: {path}")
+            written.append(path)
         except (OSError, KeyError, TypeError, ValueError):
-            success = False
             print(f"Falha ao salvar {filename}. Confira espaço e permissão da pasta.")
-    return success
+    if len(written) == len(files):
+        print("TXT e JSON salvos." if len(written) == 2 else "TXT, JSON e captura salvos.")
+        print(f"Arquivo para revisão · {written[1]}")
+        return True
+    for path in written:
+        print(f"Arquivo salvo em {path}")
+    return False
 
 
 def deliver(report, captures, direct):
@@ -193,16 +198,21 @@ def finish_report(report, captures, args):
         saved = save_report(report, args.output, captures)
     delivered = True
     if args.test or args.dry_run:
-        print("Sem envio: modo de teste ou dry-run.")
-        if args.dry_run:
-            print(json.dumps(envelope(report), ensure_ascii=False, indent=2))
+        if args.test and not args.output:
+            print("Simulação concluída. Use --output para salvar o exemplo.")
+        print("Nenhum envio ao Discord.")
     else:
         ui.step(10, "Envio opcional")
-        if ui.yes_no("Confirma enviar este relatório minimizado ao Discord da staff?"):
-            print("Envio autorizado. Enviando ao Discord…")
+        review_path = None
+        if saved:
+            directory = default_output() if args.output is None else Path(args.output).expanduser()
+            review_path = directory / f"relatorio_{report['scan_id']}.txt"
+        attachments = "TXT, JSON e captura aprovada" if captures else "TXT e JSON"
+        if ui.yes_no(f"Enviar o relatório ({attachments}) ao Discord da equipe?", review_path=review_path):
+            print("Enviando ao Discord…")
             delivered = deliver(report, captures, args.direct)
         else:
-            print("Você escolheu não enviar. Nenhum relatório foi enviado ao Discord.")
+            print("Nenhum envio ao Discord.")
     return 0 if saved and delivered else 1
 
 
@@ -254,7 +264,6 @@ def main(argv=None):
             ctx.privilege=privilege.privilege_probe(ctx)
         except Exception:
             ctx.privilege.update(classification="NÃO VERIFICADO", mode="PADRÃO")
-        print(f"{ctx.privilege['classification']} | {ctx.privilege['mode']}")
         if ctx.privilege.get("root"):
             print("ALERTA: root confirmado. Consultas privilegiadas restritas às etapas autorizadas.")
         signatures,signatures_status,signatures_digest=load_signatures(config.BASE_DIR,local_only=args.dry_run)
@@ -291,13 +300,13 @@ def main(argv=None):
                 except Exception:
                     result=unavailable(module_id,"Coleta falhou; detalhes brutos descartados para preservar privacidade")
                 modules.append(result)
-                print(f"{module_id}: {result['status']}")
         if ctx.privilege.get("classification") in {"ROOT_CONFIRMADO","ROOT_SUSPEITO"}:
             root_finding=ctx.finding("M6","privilégio","Root confirmado" if ctx.privilege.get("root") else "Indicadores de root sem confirmação",{"status":ctx.privilege["classification"],"observacao":"Root não comprova uso de cheat"},"INDÍCIO","root" if ctx.privilege.get("root") else "hint")
             next(m for m in modules if m["module"]=="M6")["findings"].append(root_finding)
         if any(m.get("data",{}).get("credential_warning") for m in modules):
             print("Possível credencial encontrada no conteúdo autorizado. Conteúdo redigido; troque a senha e encerre sessões se houve exposição.")
-    ui.step(9,"Resumo e revisão")
+    if not args.test:
+        ui.step(9,"Preparando os arquivos")
     from warp_scanner import review
     from warp_scanner.identity import discord_identity
     add_locations(ctx,modules)
@@ -316,16 +325,11 @@ def main(argv=None):
             captures=capture.review(ctx,report)
         except (OSError, ValueError):
             report["capture"]={"status":"NÃO VERIFICADO","reason":"Captura ou revisão indisponível"}
-    console_report=render_text(report)
-    if args.plain or "NO_COLOR" in os.environ or "utf" not in (sys.stdout.encoding or "").lower():
-        console_report=console_report.replace(ui.UNICODE_BANNER,ui.ASCII_BANNER)
-    print(console_report)
     exit_code = finish_report(report, captures, args)
     if getattr(args, "verify_ownership", False) and args.session_code and args.nick:
         print("Você já pode remover o código da descrição do Roblox.")
     if args.adb:
         print("Você pode desativar a depuração sem fio após a call.")
-    ui.banner(args.plain)
     return exit_code
 
 

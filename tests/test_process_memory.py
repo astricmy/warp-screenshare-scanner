@@ -11,6 +11,26 @@ def region(flags, name=""):
 
 
 class ProcessMemoryTests(unittest.TestCase):
+    def test_meminfo_only_accepts_exact_target_and_totals(self):
+        sample = "** MEMINFO in pid 1234 [com.roblox.client] **\nTOTAL PSS: 1024   TOTAL RSS: 2048\n"
+        self.assertEqual(processes.parse_meminfo(sample, ["1234"]), [{"PSS": 1024, "RSS": 2048}])
+        self.assertEqual(processes.parse_meminfo(sample, ["1235"]), [])
+        self.assertEqual(processes.parse_meminfo(sample.replace("client", "client.extra"), []), [])
+        self.assertEqual(processes.parse_meminfo(sample * 2, []), [])
+
+    def test_meminfo_without_proc_is_partial_and_does_not_claim_maps(self):
+        def run(argv, **kwargs):
+            if argv == ["dumpsys", "meminfo", "-s", processes.PACKAGE]:
+                return CommandResult(True, "** MEMINFO in pid 455 [com.roblox.client] **\nTOTAL PSS: 1024\nprivate")
+            return CommandResult(False)
+        ctx = SimpleNamespace(consent={}, privilege={"adb":True}, run=run, finding=lambda *a: a)
+        with patch.object(processes, "collect_exit_history", return_value=([], {"status":"NÃO VERIFICADO"})):
+            result = processes.collect(ctx)
+        self.assertEqual(result["status"], "PARCIAL")
+        self.assertIn("PSS 1.0 MiB", result["data"]["resumo_memoria"])
+        self.assertIn("mapas indisponíveis", result["data"]["resumo_memoria"])
+        self.assertNotIn("private", str(result))
+
     def test_classifies_regions_and_excludes_android_jit(self):
         rows = [region("rwxp"), region("rwxp", "[anon:runtime]"), region("r-xp", "/memfd:jit-cache (deleted)"),
                 region("r-xp", "/memfd:anonymous-code (deleted)"), region("rw-p", "/memfd:data"),

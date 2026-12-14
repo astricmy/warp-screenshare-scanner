@@ -1,3 +1,5 @@
+from contextlib import redirect_stdout
+import io
 import tempfile
 import unittest
 import zipfile
@@ -10,6 +12,19 @@ from warp_scanner.tas_roots import Area
 
 
 class DeviceWideTASTests(unittest.TestCase):
+    def test_android_progress_keeps_area_names_out_of_terminal(self):
+        areas = [Area(Path("storage") / str(i), f"PRIVATE_AREA_{i}", "primary") for i in range(3)]
+        output = io.StringIO()
+        with patch.object(tas.tas_roots, "discover", return_value=(areas, [])), \
+             patch.object(tas.Path, "is_file", return_value=True), \
+             patch.object(tas.tas_android, "scan_area", return_value=([], "OK", "")), \
+             redirect_stdout(output), patch.object(output, "isatty", return_value=True):
+            _, summary, checks = tas.collect(SimpleNamespace(privilege={}), 10)
+        self.assertEqual(summary["status"], "OK")
+        self.assertEqual(len(checks), 3)
+        self.assertIn("3/3", output.getvalue())
+        self.assertNotIn("PRIVATE_AREA", output.getvalue())
+
     def test_loose_files_across_volumes_with_one_inaccessible_area(self):
         with tempfile.TemporaryDirectory() as folder:
             workspace = Path(folder)

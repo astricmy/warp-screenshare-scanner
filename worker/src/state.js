@@ -59,7 +59,8 @@ export class Delivery {
     // O relatório e anexos existem só em memória; armazenamento guarda apenas
     // hash, ID, estado e prazo. Nunca guardamos IP, token nem conteúdo coletado.
     const form = new FormData();
-    form.append("payload_json", JSON.stringify(organizePayload(report.payload)));
+    const attachment = report.attachments.find(file => file.content_type === "application/json");
+    form.append("payload_json", JSON.stringify(organizePayload(report.payload, JSON.parse(attachment.content))));
     report.attachments.forEach((file, i) => {
       const content = file.content_type === "image/png" ? decodePNG(file.content) : file.content;
       form.append(`files[${i}]`, new Blob([content], { type: file.content_type }), file.filename);

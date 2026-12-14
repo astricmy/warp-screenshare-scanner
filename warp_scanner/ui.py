@@ -22,7 +22,19 @@ def banner(plain=False):
 
 
 def step(number, title):
-    print(f"[{number}/10] [{'#'*number}{'.'*(10-number)}] {title}")
+    label = f"{number:02}/10  {title}"
+    if not PLAIN and sys.stdout.isatty() and "NO_COLOR" not in os.environ and os.environ.get("TERM") != "dumb":
+        label = "\033[1;96m" + label + "\033[0m"
+    print(label)
+
+
+def open_text(path):
+    """Só abre o seletor do Android após uma escolha explícita do jogador."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    result = run_command(["termux-open", "--chooser", "--view", "--content-type", "text/plain",
+                          str(path.absolute())], timeout=10, max_bytes=4096)
+    return result.ok
 
 
 PLAIN = False
@@ -38,83 +50,64 @@ def question(prompt):
     return text_answer(prompt).casefold()
 
 
-def choice(prompt, positive, negative):
+def choice(prompt, positive, negative, *, review_path=None):
     while True:
         answer = question(prompt)
         if answer in positive:
             return True
         if answer in negative:
             return False
+        if review_path is not None and answer in {"v", "ver"}:
+            if open_text(review_path):
+                print("Revise o TXT no leitor escolhido e volte para decidir.")
+            else:
+                print("Não foi possível abrir o TXT. Nenhum envio foi feito.")
+            continue
         print("Resposta não reconhecida. Tente novamente.")
 
 
-def yes_no(prompt):
-    return choice(prompt + " (s/n): ", {"s", "sim"}, {"n", "não", "nao"})
+def yes_no(prompt, *, review_path=None):
+    suffix = " (s/n): "
+    if review_path is not None:
+        suffix = "\n[S] Enviar  [N] Não enviar\n[V] Ver TXT em outro app\n> "
+    return choice(prompt + suffix, {"s", "sim"}, {"n", "não", "nao"}, review_path=review_path)
 
 
 def consent_screen():
     step(1,"Consentimento")
     print(textwrap.dedent("""\
-    Esta verificação ocorre uma vez, acompanhada pela staff.
-    Serão consultados: indicadores de root (incluindo su -c id), marca/modelo,
-    Android/patch, metadados do Roblox e de pacotes presentes na base de
-    assinaturas; configurações de risco, metadados de processos do Roblox;
-    nomes, tamanho, datas e hashes de arquivos relevantes em Download,
-    raiz do armazenamento e pastas explicitamente autorizadas da base.
-    Nomes dentro de ZIP/APKS podem ser analisados, sem extração.
-    Também serão examinados o certificado do Roblox, os sinais de instalação do
-    Android e o tempo de uso do Roblox nas últimas 72 horas, quando disponível.
-    O relatório pode incluir o tempo desde a inicialização do kernel e motivos
-    de boot normalizados. Com autorização separada, podem ser consultados apenas
-    eventos globais de desligamento/inicialização, sem reter atividade de outros apps.
-    Proxy, VPN, DNS, perfis de rede e certificados acessíveis serão verificados.
-    Você pode digitar seu nick do Roblox e do Discord no Termux. Para incluir
-    um link do Discord, pode informar também o ID público da sua conta.
-    O nick do Roblox será consultado na API pública oficial do Roblox;
-    a descrição pública será usada apenas para verificar o código da sessão.
-    Com sua autorização, o scanner analisa textos, scripts e logs nas pastas
-    indicadas, inclusive logs externos acessíveis do Roblox. Ele lista arquivos
-    .tas soltos pelo nome nas áreas acessíveis do celular, incluindo volumes
-    montados (cartão SD e USB), pastas de aplicativos e do sistema. O acesso
-    a cada área depende das permissões do Termux, ADB ou root. O scanner usa um
-    modelo local para sugerir textos que merecem revisão.
-    Você também pode escolher um histórico exportado para contar visitas a
-    Pastebin e MediaFire e autorizar a leitura de avisos recentes do carregador
-    do Roblox e os motivos de encerramento registrados pelo Android. A análise
-    da RAM consulta estatísticas e características das regiões executáveis do jogo.
-    Com autorização geral, /proc/<PID>/status, smaps_rollup e maps consultam somente
-    metadados e mapeamentos do processo Roblox validado; nenhum conteúdo de RAM é lido.
-    A sonda Frida é separada e opcional: procura marcadores em processos, sockets,
-    mapas do Roblox e até 250 linhas totais do logcat filtradas pelo PID. Não instala
-    nem injeta Frida e não envia linhas brutas.
-    O clipboard tem autorização separada. Apenas correspondências redigidas, metadados,
-    cobertura, perfil público e pontuação irão ao relatório.
-    Você revisará o relatório e confirmará antes de enviá-lo ao relay da staff,
-    que o encaminhará ao Discord. O relay recebe seu IP para limitar abusos.
-    Uma foto da tela inteira pode conter notificações. A captura é opcional,
-    exige nova autorização no momento e a imagem será aberta para sua revisão.
-    Não consultamos conversas, contatos, histórico de teclado ou bancos
-    privados de aplicativos. Mantenha documentos pessoais fora da pasta de análise.
-    Não recuperamos arquivos apagados. Nenhum script encontrado é executado.
-    Ao concluir, o scanner salva os relatórios JSON e TXT na pasta privada
-    ~/.local/share/warp-screenshare/relatorios ou na pasta escolhida com --output.
-    Só após a confirmação do envio, o scanner tenta anexar ao Discord a imagem
-    pública do avatar do Roblox. O avatar não é salvo no aparelho.
-    Recusar qualquer etapa será registrado como NÃO VERIFICADO.
+    WARP  /  Verificação acompanhada
+    • Aparelho e Android, root (su -c id), boot,
+      rede, pacotes da base e instalação do Roblox.
+    • Uso do Roblox nas últimas 72 horas.
+      Deixe o jogo aberto em segundo plano
+      para conferir memória e bibliotecas.
+      Apenas métricas e mapas, sem ler a RAM bruta.
+    • Perfil público do Roblox, se informado.
+      O código na descrição confirma a posse.
+
+    Escolha as permissões a seguir. Recusar uma
+    etapa deixa essa parte sem verificação.
+    O scanner salva TXT e JSON no aparelho.
+    Revise o TXT em um leitor local. O envio
+    para a equipe exige sua confirmação.
+    O servidor recebe seu IP e encaminha o
+    relatório ao Discord com o avatar público.
+    Não acessamos conversas, senhas ou contatos.
     """))
     if not choice("Digite ACEITO para continuar ou RECUSO para sair: ", {"aceito", "s", "sim"}, {"recuso", "n", "não", "nao"}):
         return None
     return {"clipboard":yes_no("Autoriza uma leitura do clipboard atual?"),
-            "files":yes_no("Autoriza analisar textos, logs e scripts nas pastas indicadas e buscar .tas soltos pelo nome em todo o armazenamento acessível do celular?"),
+            "files":yes_no("Arquivos • Examinar nomes, datas, hashes, textos, scripts e logs nas pastas autorizadas, incluindo Download e Roblox? A busca por nomes .tas inclui todas as áreas acessíveis, apps, sistema, SD e USB. Caminhos encontrados entram no relatório."),
             "installed_apps":yes_no("Autoriza consultar por ADB/root os nomes dos apps instalados para procurar marcas de executores? Só correspondências entram no relatório."),
             "kernel_inventory":yes_no("Autoriza, se possível, ler via root/ADB somente os nomes de módulos em /proc/modules? Não lê memória."),
-            "frida_probe":yes_no("Autoriza procurar indicadores de Frida? A sonda filtra nomes de processos, sockets em /proc/net/unix, bibliotecas mapeadas no Roblox e até 250 linhas totais recentes do logcat filtradas ao PID do Roblox; não instala/injeta Frida, não envia logs brutos nem lê memória."),
-            "ai_analysis":yes_no("Autoriza enviar à OpenAI, pelo relay da staff, somente pontuação, cobertura e contagens por módulo/nível para uma explicação? Não envia nick, IDs, caminhos, nomes de arquivo, conteúdo ou logs. A IA não muda o resultado e pode consumir créditos da API."),
+            "frida_probe":yes_no("Frida • Verificar processos, sockets, bibliotecas e até 250 linhas de log do jogo? Sem injeção nem envio de logs brutos."),
+            "ai_analysis":yes_no("IA • Enviar apenas totais, pontuação e cobertura à OpenAI via servidor da equipe? Pode consumir créditos."),
             "discord":yes_no("Quer informar seu nick do Discord para o relatório?"),
             "browser_history":yes_no("Quer selecionar um histórico exportado do Chrome para contar visitas a Pastebin e MediaFire?"),
             "boot_history":yes_no("Autoriza consultar eventos e motivos de inicialização e encerramento das últimas 24 h, além das datas dos registros de recuperação e manutenção do armazenamento? O relatório guarda categorias, contagens e horários."),
             "runtime_logs":yes_no("Autoriza consultar os avisos do carregador do Roblox e o histórico de encerramentos do jogo?"),
-            "deep_android_logs":yes_no("Autoriza conferir sistema, módulos, ferramentas e falhas do kernel? Para o Roblox, inclui depuração, permissões especiais, falhas, atividade gráfica, bateria, presença de tráfego e log anterior. O relatório guarda estados, nomes reconhecidos e contagens. Descarta registros brutos e nomes de redes."),
+            "deep_android_logs":yes_no("Diagnóstico • Verificar módulos, ferramentas e falhas do kernel? Inclui permissões, depuração, falhas, gráficos, bateria, tráfego e log anterior do Roblox. Sem logs brutos ou nomes de redes no relatório."),
             "network_tests":yes_no("Autoriza testes de DNS do sistema, DNS sobre HTTPS público e TLS com servidores públicos do Roblox?"),
             "screenshot":yes_no("Quer a opção de revisar e anexar uma captura real de um achado?")}
 

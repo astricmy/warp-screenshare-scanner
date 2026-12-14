@@ -212,6 +212,14 @@ test("relatório sem achados evita cartões vazios e mantém o tempo ligado", as
   assert.match(embeds[1].description, /Tempo ligado.*2 h\n.*Reinício/);
   assert.doesNotMatch(embeds[0].description, /0 indícios/);
   assert.equal(organizePayload({ embeds }).embeds, embeds);
+  payload.embeds[2].description += "\nMemória do Roblox · PSS 120 MiB · mapas indisponíveis";
+  const rendered = organizePayload(payload, { modules: [
+    { module: "M7", status: "PARCIAL", checks: [{ status: "PARCIAL" }] },
+    { module: "M8", status: "NÃO VERIFICADO", checks: [{ status: "NÃO VERIFICADO" }] }
+  ] }).embeds.at(-1).description;
+  assert.match(rendered, /PSS 120 MiB · mapas indisponíveis/);
+  assert.match(rendered, /Parciais\*\* · Processos e memória/);
+  assert.match(rendered, /Sem verificação\*\* · Scripts e clipboard/);
 });
 
 test("envelope do formatador Python com perfil e avatar sintéticos chega intacto ao multipart", async t => {

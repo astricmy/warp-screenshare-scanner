@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import os
 from pathlib import Path
 import stat
+import sys
 import time
 
 from . import tas_android, tas_roots
@@ -79,10 +80,13 @@ def collect(ctx, max_seconds):
     areas, notes = tas_roots.discover(ctx)
     matches, checks = {}, []
     android = Path("/system/bin/getprop").is_file()
-    for area in areas:
+    for index, area in enumerate(areas, 1):
         caps = ["none"]
         if android:
-            print(f"Procurando .tas — {area.label}…", flush=True)
+            if sys.stdout.isatty():
+                print(f"\rBuscando .tas · {index}/{len(areas)}", end="\n" if index == len(areas) else "", flush=True)
+            elif index == 1:
+                print("Buscando arquivos .tas…", flush=True)
             if area.privileged:
                 caps = [cap for cap in ("root", "adb") if ctx.privilege.get(cap)] + caps
         results = []

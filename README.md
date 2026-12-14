@@ -6,25 +6,25 @@ Ferramenta de linha de comando em português para verificações consentidas do 
 
 ## Primeira execução
 
-Para ver um relatório de demonstração em um computador com Python 3.10 ou posterior, abra o diretório do projeto e execute:
+Para salvar uma demonstração em TXT e JSON, execute o comando abaixo na pasta do projeto com Python 3.10 ou posterior. Os arquivos ficam na pasta `demonstracao`.
 
 ```sh
-python scan.py --test --plain
+python scan.py --test --plain --output demonstracao
 ```
 
 No celular, instale o Termux e o aplicativo complementar Termux:API pela mesma fonte. O pacote de terminal `termux-api` e o aplicativo Android correspondente são necessários para usar o clipboard pelo Termux. [Instalação oficial do Termux](https://github.com/termux/termux-app#installation) · [Termux:API](https://github.com/termux/termux-api)
 
-Para instalar a versão `v0.3.3` do WARP no Termux, execute
+Para instalar a versão `v0.3.4` do WARP no Termux, execute
 
 ```sh
-pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.3/install.sh | bash
+pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.4/install.sh | bash
 ```
 
 Para inspecionar o instalador primeiro:
 
 ```sh
 pkg install -y curl
-curl -fsSLo install.sh https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.3/install.sh
+curl -fsSLo install.sh https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.4/install.sh
 less install.sh
 bash install.sh
 warp-scan --test
@@ -39,13 +39,13 @@ A instalação padrão inclui `aapt` para identificar o aplicativo no manifesto 
 1. Com o convite fixo configurado pela staff na instalação, a Cloudflare autoriza cada envio automaticamente após a confirmação. No modo manual, a staff gera um **código público de sessão** e um **token privado de envio** com o gerador do Worker. O jogador coloca somente o código público na descrição do perfil do Roblox.
 2. Para uma verificação real no Termux, execute `warp-scan --adb`. Se a staff fornecer um código de sessão, acrescente `--session-code WARP-...`. O modo `--test` usa uma amostra fictícia e nunca envia ao Discord.
 3. Digite seu **nome de usuário do Roblox** e, se autorizado, o **nome de usuário do Discord**. Enter pula o campo. O scanner procura o perfil público do Roblox. Para incluir o link do Discord, informe também o ID numérico da conta (no Discord, ative o Modo desenvolvedor e use **Copiar ID de usuário** no perfil). O jogador declara a identidade do Discord; o ID permite montar o link. Os nicks funcionam no Termux sem ADB.
-4. Revise os achados, os caminhos Android, os horários, as fontes, a cobertura e os dados que seguirão nos anexos. Uma captura, quando autorizada, exige revisão da imagem inteira antes do envio.
-5. O scanner mostra onde salvou os arquivos no aparelho. Se quiser compartilhar, confirme o envio (o token só é solicitado no modo manual). Ao terminar, remova o código da descrição e desligue a depuração sem fio. [Guia de ADB do Android](https://developer.android.com/tools/adb)
+4. Se autorizar uma captura, use **VER** para abrir a lista numerada de caminhos em um leitor local. Volte ao Termux e informe o número do arquivo. A captura exige nova autorização e revisão da imagem inteira.
+5. O Termux mostra onde salvou o TXT. Na etapa de envio, **V** abre o relatório no leitor que você escolher. Volte ao Termux e digite **S** para compartilhar com a equipe ou **N** para manter os arquivos apenas no aparelho. Ao terminar, remova o código da descrição e desligue a depuração sem fio. [Guia de ADB do Android](https://developer.android.com/tools/adb)
 
 | Opção | Efeito |
 |---|---|
 | `--test` | Demonstração sintética sem consultar celular, clipboard, DNS ou APIs |
-| `--dry-run` | Coleta com consentimento, apresenta o envelope e encerra antes do envio |
+| `--dry-run` | Coleta com consentimento e salva os relatórios no aparelho sem exibi-los nem enviar ao Discord |
 | `--plain` ou `NO_COLOR=1` | Banner ASCII e terminal sem cores |
 | `--adb` | Pareamento e conexão apenas no próprio celular, por loopback |
 | `--window-days N` | Janela de downloads, padrão de 14 dias |
@@ -107,9 +107,9 @@ Os pesos estão em `settings.json`. Correspondências exatas validadas têm mais
 
 ## Configurar o Discord
 
-Ao fim de uma verificação consentida, o Termux guarda `relatorio_<id>.txt` (para leitura) e `relatorio_<id>.json` (dados estruturados) em `~/.local/share/warp-screenshare/relatorios/`. O terminal mostra os caminhos completos. Isso também funciona em `--dry-run`, sem relay configurado, se o envio falhar ou se o jogador preferir não compartilhar. Para listar as cópias, use `ls -lt ~/.local/share/warp-screenshare/relatorios/`. A imagem de evidência só é gravada junto das cópias se tiver sido aprovada e a pasta tiver sido indicada com `--output`.
+Ao fim de uma verificação consentida, o Termux guarda `relatorio_<id>.txt` (para leitura) e `relatorio_<id>.json` (dados estruturados) em `~/.local/share/warp-screenshare/relatorios/`. O terminal informa o caminho do TXT e mantém fora da tela o veredito, os achados e o conteúdo do JSON. Isso também funciona em `--dry-run`, sem relay configurado, se o envio falhar ou se o jogador preferir não compartilhar. Para listar as cópias, use `ls -lt ~/.local/share/warp-screenshare/relatorios/`. A imagem de evidência só é gravada junto das cópias se tiver sido aprovada e a pasta tiver sido indicada com `--output`.
 
-A embed branca começa pelo perfil Roblox, Discord informado, marca e modelo, versão do Android e patch de segurança; logo abaixo, mostra uptime e registros de desligamento/inicialização disponíveis. Em seguida aparecem root, veredito, os quatro achados mais graves com suas localizações, clipboard, downloads, rede, autenticidade do Roblox, uso observado nas últimas 72 h e reinstalação. As embeds pretas detalham evidências, horários e cobertura. Um campo que não pôde ser verificado aparece como **N/A** com o motivo. O tempo observado não é extrapolado para preencher lacunas.
+O Worker organiza o Discord em resultado e perfis, achados quando disponíveis, dispositivo, verificações e cobertura. O último bloco separa os módulos concluídos, parciais e sem verificação. Ele inclui as métricas de memória do Roblox que o Android permitiu consultar e informa se os mapas ficaram inacessíveis. Os anexos preservam os detalhes técnicos de cada fonte.
 
 Quando há perfil identificado e o envio é autorizado, o scanner tenta anexar o avatar público como `avatar.png` pela [API de thumbnails do Roblox](https://create.roblox.com/docs/cloud/reference/domains/thumbnails). Falha nessa etapa deixa a mensagem sem imagem. Os IDs numéricos explícitos do perfil e do Discord informado são distintos de identificadores privados do telefone. IPs, MAC e SSID não aparecem nos relatórios textuais; uma captura aprovada deve ser conferida pelo jogador.
 
@@ -129,7 +129,7 @@ A data de compilação do Android não determina a data de formatação. Uso rec
 
 ```sh
 python -m unittest discover -s tests -v
-python scan.py --test --plain
+python scan.py --test --plain --output demonstracao
 node --test worker/test/*.test.mjs
 python tools/check_secrets.py
 python tools/build_release.py

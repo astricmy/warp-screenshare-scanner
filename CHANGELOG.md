@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.3.4 — Privacidade no Termux e cobertura de memória
+
+- O Termux mostra o andamento e a confirmação de envio. O relatório, a lista de achados e o JSON ficam fora do terminal, inclusive em simulação. A opção V abre o TXT em um leitor escolhido pelo jogador.
+- M7 tenta o resumo de memória do Android quando faltam métricas do processo. A cobertura do Discord identifica cada módulo e distingue leituras de RAM de mapas disponíveis.
+
 ## 0.3.3 — Diagnósticos do Android e relatório do Discord
 
 - O Worker agrupa os resultados por assunto e exibe primeiro o veredito e os perfis. O novo layout entra em uso quando o Worker é atualizado na Cloudflare.
