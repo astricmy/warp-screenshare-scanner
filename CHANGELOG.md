@@ -1,6 +1,6 @@
 # Histórico
 
-## 0.4.0 — Varredura profunda e anti-bypass (não publicada)
+## 0.4.0 — Varredura profunda e anti-bypass
 
 - Corrige a pasta do Delta não detectada: pastas de executor são reconhecidas pela estrutura (Autoexec, Workspace, Scripts, hubs) e não apenas por nomes com "executor". Pastas renomeadas, ocultas com ponto e o workspace dentro de `Android/data/com.roblox.client/files` também entram. A pasta com estrutura passa a pesar no veredito.
 - Lê APKs, XAPKs e ZIPs pelo conteúdo em Python puro (manifesto binário, `libroblox.so`, certificado v1/v2/v3). Clientes Roblox reassinados ou clonados são reconhecidos mesmo com nome disfarçado e sem `apksigner`.
