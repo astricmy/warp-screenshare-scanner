@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { webcrypto, createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createToken, verifyToken, validateReport, readBoundedJSON, webhookURL, sensitiveSignatures, MAX_BYTES, PublicError } from "../src/security.js";
-import { Quota, Delivery } from "../src/state.js";
+import { Quota, Delivery, organizePayload } from "../src/state.js";
 import worker from "../src/index.js";
 globalThis.crypto ??= webcrypto;
 
@@ -201,6 +201,19 @@ test("GET signatures usa token e quotas sem consumir entrega", async () => {
   for (let i = 0; i < 9; i++) assert.equal((await worker.fetch(new Request("https://relay.invalid/signatures", { headers }), env)).status, 200);
   assert.equal((await worker.fetch(new Request("https://relay.invalid/signatures", { headers }), env)).status, 429);
 });
+test("relatório sem achados evita cartões vazios e mantém o tempo ligado", async () => {
+  const { payload } = JSON.parse(await readFile(new URL("./fixtures/synthetic-envelope.json", import.meta.url), "utf8"));
+  const main = payload.embeds[0];
+  main.description = main.description.replace(/⚠️ \*\*SUSPEITO\*\*[^]*?📋/, "➖ **INCONCLUSIVO** (cobertura parcial) — 0 achados (🔴 0 confirmados • 🟠 0 prováveis • 🟡 0 indícios)\n📋")
+    .replace("⚙️", "⏱️ **Tempo ligado** · 2 h\n🔄 **Reinício/desligamento** · não verificado\n⚙️");
+  const { embeds } = organizePayload(payload);
+  assert.equal(embeds.length, 4);
+  assert.match(embeds[0].title, /Inconclusivo/);
+  assert.match(embeds[1].description, /Tempo ligado.*2 h\n.*Reinício/);
+  assert.doesNotMatch(embeds[0].description, /0 indícios/);
+  assert.equal(organizePayload({ embeds }).embeds, embeds);
+});
+
 test("envelope do formatador Python com perfil e avatar sintéticos chega intacto ao multipart", async t => {
   const fixture = JSON.parse(await readFile(new URL("./fixtures/synthetic-envelope.json", import.meta.url), "utf8"));
   const value = validateReport(fixture, { code: fixture.session_code });
@@ -219,8 +232,12 @@ test("envelope do formatador Python com perfil e avatar sintéticos chega intact
     const sent = JSON.parse(init.body.get("payload_json"));
     const file = init.body.get("files[2]");
     assert.equal(sent.embeds.length, 5);
-    assert.deepEqual(sent.embeds.slice(0, 3).map(e => e.fields.length), [5, 4, 3]);
-    assert.deepEqual(sent.embeds.slice(3), value.payload.embeds.slice(1));
+    assert.deepEqual(sent.embeds.map(e => e.title), ["WARP · Simulação · Suspeito", "Achados", "Dispositivo", "Verificações", "Cobertura"]);
+    assert.match(sent.embeds[0].description, /JogadorExemplo/);
+    assert.equal(sent.embeds[0].thumbnail.url, "attachment://avatar.png");
+    assert.match(sent.embeds[1].description, /Download › exemplo.lua/);
+    assert.match(sent.embeds[4].description, /SIMULAÇÃO/);
+    assert.doesNotMatch(JSON.stringify(sent.embeds), /General Result|\*\*False\*\*|\*\*True\*\*/);
     assert.equal(file.name, "avatar.png");
     assert.deepEqual(Buffer.from(await file.arrayBuffer()), Buffer.from(fixture.attachments[2].content, "base64"));
     received = true;

@@ -1,6 +1,12 @@
 # Interpretação da revisão local
 
-M9 verifica os marcos de inicialização que o Android expõe, incluindo bootstat quando acessível. A data da compilação do sistema identifica a imagem distribuída pelo fabricante. A data de uma restauração de fábrica permanece indeterminada se os marcos não sustentam a conclusão.
+O relatório usa **NÃO VERIFICADO** quando falta permissão ou a fonte não permite atribuir o registro ao jogo. Uma observação parcial pode ser legítima. Consulte [fontes adicionais do Android](FORENSICA_ANDROID.md) para os formatos aceitos e a cobertura por fonte.
+
+M1 compara metadados locais com exportações opcionais do ALEAPP e do MVT. M6 confere o estado de bloqueio, o modo de verificação do Android e a depuração do jogo. Divergências de versão, depuração ativa ou um bootloader desbloqueado não identificam um executor.
+
+M7 exige o cabeçalho do processo principal do Roblox para analisar pilhas e mapas executáveis em falhas. Agrupa o mesmo marcador por origem. O filtro de rede só aceita atividade do UID exclusivo do pacote no perfil principal. O uso de rede, a presença de processos, a atividade gráfica e a bateria não determinam tempo de partida. Os dados brutos ficam fora dos relatórios.
+
+M9 separa o tempo ligado do kernel, o motivo da inicialização atual e os eventos do Android. O [histórico de uso](https://developer.android.com/reference/android/app/usage/UsageEvents.Event#DEVICE_STARTUP) pode registrar uma reinicialização do sistema sem desligamento físico. O relógio do aparelho influencia as estimativas de data. Um registro de recuperação ou manutenção do armazenamento não comprova formatação.
 
 Para a janela móvel de 72 horas, o módulo seleciona eventos de primeiro plano do pacote oficial. O relatório informa o início e fim da cobertura e soma a união dos intervalos completos. Sessões abertas, retenção curta e falta de permissão aparecem como limitações. A quantidade de uso não determina se o jogo foi reinstalado.
 

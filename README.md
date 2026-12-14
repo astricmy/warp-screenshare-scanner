@@ -14,17 +14,17 @@ python scan.py --test --plain
 
 No celular, instale o Termux e o aplicativo complementar Termux:API pela mesma fonte. O pacote de terminal `termux-api` e o aplicativo Android correspondente são necessários para usar o clipboard pelo Termux. [Instalação oficial do Termux](https://github.com/termux/termux-app#installation) · [Termux:API](https://github.com/termux/termux-api)
 
-Quando o release `v0.3.2` for publicado, esta linha instala o comando `warp-scan` no Termux:
+Para instalar a versão `v0.3.3` do WARP no Termux, execute
 
 ```sh
-pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.2/install.sh | bash
+pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.3/install.sh | bash
 ```
 
 Para inspecionar o instalador primeiro:
 
 ```sh
 pkg install -y curl
-curl -fsSLo install.sh https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.2/install.sh
+curl -fsSLo install.sh https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.3.3/install.sh
 less install.sh
 bash install.sh
 warp-scan --test
@@ -50,6 +50,8 @@ A instalação padrão inclui `aapt` para identificar o aplicativo no manifesto 
 | `--adb` | Pareamento e conexão apenas no próprio celular, por loopback |
 | `--window-days N` | Janela de downloads, padrão de 14 dias |
 | `--history-export ARQUIVO` | Exportação JSON de histórico do Chrome (Google Takeout) na pasta Download. A leitura depende da autorização do jogador |
+| `--aleapp-packages ARQUIVO.tsv` | Compara instalador e depuração do Roblox com a tabela do ALEAPP em Download, se autorizado |
+| `--mvt-packages ARQUIVO.json` | Compara instalador e versão do Roblox com a exportação do MVT em Download, se autorizado |
 | `--max-file-kb N` | Limite de texto/Lua por arquivo, padrão de 512 KiB |
 | `--max-files N`, `--max-seconds N` | Limites da caminhada e da análise de arquivos |
 | `--nick`, `--expected-nick`, `--session-code` | Perfil e sessão esperados pela staff |
@@ -61,7 +63,11 @@ A instalação padrão inclui `aapt` para identificar o aplicativo no manifesto 
 
 M3 compara os nomes e caminhos de APKs/bibliotecas acessíveis e, com consentimento próprio, identificadores de pacotes de terceiros via ADB. O relatório envia só candidatos que casam com marca e contexto. Um nome não confirma instalação ou execução. A busca não alcança nomes de apps aleatórios, áreas privadas protegidas ou conteúdo fora das pastas autorizadas.
 
-M7 pode examinar nomes de bibliotecas executáveis mapeadas no processo do Roblox e, com consentimento e quando o Android permite, nomes em `/proc/modules`. A checagem do kernel é somente leitura, exige root ou ADB com acesso e não lê memória bruta, `/dev/mem` ou `dmesg`. Um módulo ausente da lista não significa que não exista código embutido ou oculto.
+M1 reaproveita os metadados do pacote do Roblox para conferir a flag de depuração. Se o jogador selecionar uma exportação do ALEAPP ou MVT, o scanner compara localmente os campos disponíveis. Diferenças podem decorrer de atualizações legítimas.
+
+M6 e M7 oferecem diagnósticos adicionais com autorização separada. Incluem o estado de inicialização verificada, configuração de depuração, módulos, registros persistentes de kernel, falhas e estatísticas do Roblox. A análise de falhas exige que o cabeçalho identifique o processo do jogo. As estatísticas de rede só indicam se houve tráfego registrado para o UID atual do Roblox.
+
+M9 mostra o **tempo ligado** e a indicação de **reinício ou desligamento** abaixo do modelo do aparelho no Discord e no TXT. Se o Android expuser apenas uma inicialização do sistema, o tipo fica indeterminado. O histórico opcional cobre os registros disponíveis das últimas 24 h. Consulte [fontes adicionais e ferramentas](docs/FORENSICA_ANDROID.md) para interpretar as limitações e os campos do JSON.
 
 Todos os domínios e aliases fornecidos para executores permanecem não validados. Alguns sites se apresentam como páginas de Delta, Arceus X, Evon, Vega X, Trigon, Hydrogen ou outros, mas sites espelho e cópias tornam impossível autenticar uma origem só pela marca. Histórico e nomes geram pista local com score zero; hashes, assinaturas e conteúdo precisam de referências verificadas antes de qualquer classificação mais forte.
 
@@ -77,7 +83,7 @@ Todos os domínios e aliases fornecidos para executores permanecem não validado
 | M3 e M4 | Pacotes da base, arquivos, hashes conhecidos e registros residuais observáveis |
 | M5 e M6 | Origens de download filtradas no provedor e configurações do aparelho |
 | M7 e M8 | Metadados do processo Roblox, padrões de scripts, arquivo ou clipboard |
-| M9 | Marcos de inicialização do Android e tempo de uso do Roblox na janela observável |
+| M9 | Tempo ligado, eventos de boot retidos, marcos do sistema e uso observável do Roblox |
 | M10 | Identidade do APK e comparação do signatário com referências confiáveis |
 | M11 | Configuração de proxy, VPN e DNS, certificados, perfis e sondas consentidas |
 
@@ -103,7 +109,7 @@ Os pesos estão em `settings.json`. Correspondências exatas validadas têm mais
 
 Ao fim de uma verificação consentida, o Termux guarda `relatorio_<id>.txt` (para leitura) e `relatorio_<id>.json` (dados estruturados) em `~/.local/share/warp-screenshare/relatorios/`. O terminal mostra os caminhos completos. Isso também funciona em `--dry-run`, sem relay configurado, se o envio falhar ou se o jogador preferir não compartilhar. Para listar as cópias, use `ls -lt ~/.local/share/warp-screenshare/relatorios/`. A imagem de evidência só é gravada junto das cópias se tiver sido aprovada e a pasta tiver sido indicada com `--output`.
 
-A embed branca começa pelo perfil Roblox, Discord informado, marca e modelo, versão do Android e patch de segurança. Em seguida aparecem root, veredito, os quatro achados mais graves com suas localizações, clipboard, downloads, rede, autenticidade do Roblox, uso observado nas últimas 72 h e reinstalação. As embeds pretas detalham evidências, horários e cobertura. Um campo que não pôde ser verificado aparece como **N/A** com o motivo. O tempo observado não é extrapolado para preencher lacunas.
+A embed branca começa pelo perfil Roblox, Discord informado, marca e modelo, versão do Android e patch de segurança; logo abaixo, mostra uptime e registros de desligamento/inicialização disponíveis. Em seguida aparecem root, veredito, os quatro achados mais graves com suas localizações, clipboard, downloads, rede, autenticidade do Roblox, uso observado nas últimas 72 h e reinstalação. As embeds pretas detalham evidências, horários e cobertura. Um campo que não pôde ser verificado aparece como **N/A** com o motivo. O tempo observado não é extrapolado para preencher lacunas.
 
 Quando há perfil identificado e o envio é autorizado, o scanner tenta anexar o avatar público como `avatar.png` pela [API de thumbnails do Roblox](https://create.roblox.com/docs/cloud/reference/domains/thumbnails). Falha nessa etapa deixa a mensagem sem imagem. Os IDs numéricos explícitos do perfil e do Discord informado são distintos de identificadores privados do telefone. IPs, MAC e SSID não aparecem nos relatórios textuais; uma captura aprovada deve ser conferida pelo jogador.
 

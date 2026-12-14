@@ -1,5 +1,14 @@
 # Histórico
 
+## 0.3.3 — Diagnósticos do Android e relatório do Discord
+
+- O Worker agrupa os resultados por assunto e exibe primeiro o veredito e os perfis. O novo layout entra em uso quando o Worker é atualizado na Cloudflare.
+
+- O Discord e o TXT exibem tempo ligado e indicação de reinício ou desligamento junto ao modelo do aparelho. M9 separa o motivo atual do histórico das últimas 24 h e mostra datas de recuperação e manutenção quando acessíveis.
+- M1 verifica a flag de depuração e aceita comparações opcionais com exportações do ALEAPP e MVT. M6 confere o estado de boot, a criptografia e a configuração de depuração do Roblox.
+- M7 filtra falhas do jogo em tombstones, ANR e DropBox, consulta módulos, pstore e o log anterior e verifica indicadores de processos, bateria, gráficos, permissões e tráfego do UID do Roblox.
+- O inventário opcional identifica utilitários no PATH. A [documentação de cobertura](docs/FORENSICA_ANDROID.md) descreve as fontes, autorizações e limitações.
+
 ## 0.3.1 — Busca de arquivos .tas no aparelho
 
 - Descobre volumes e áreas de armazenamento do Android e procura arquivos .tas soltos usando os acessos disponíveis no aparelho.

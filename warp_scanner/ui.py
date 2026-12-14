@@ -64,6 +64,9 @@ def consent_screen():
     Nomes dentro de ZIP/APKS podem ser analisados, sem extração.
     Também serão examinados o certificado do Roblox, os sinais de instalação do
     Android e o tempo de uso do Roblox nas últimas 72 horas, quando disponível.
+    O relatório pode incluir o tempo desde a inicialização do kernel e motivos
+    de boot normalizados. Com autorização separada, podem ser consultados apenas
+    eventos globais de desligamento/inicialização, sem reter atividade de outros apps.
     Proxy, VPN, DNS, perfis de rede e certificados acessíveis serão verificados.
     Você pode digitar seu nick do Roblox e do Discord no Termux. Para incluir
     um link do Discord, pode informar também o ID público da sua conta.
@@ -109,7 +112,9 @@ def consent_screen():
             "ai_analysis":yes_no("Autoriza enviar à OpenAI, pelo relay da staff, somente pontuação, cobertura e contagens por módulo/nível para uma explicação? Não envia nick, IDs, caminhos, nomes de arquivo, conteúdo ou logs. A IA não muda o resultado e pode consumir créditos da API."),
             "discord":yes_no("Quer informar seu nick do Discord para o relatório?"),
             "browser_history":yes_no("Quer selecionar um histórico exportado do Chrome para contar visitas a Pastebin e MediaFire?"),
+            "boot_history":yes_no("Autoriza consultar eventos e motivos de inicialização e encerramento das últimas 24 h, além das datas dos registros de recuperação e manutenção do armazenamento? O relatório guarda categorias, contagens e horários."),
             "runtime_logs":yes_no("Autoriza consultar os avisos do carregador do Roblox e o histórico de encerramentos do jogo?"),
+            "deep_android_logs":yes_no("Autoriza conferir sistema, módulos, ferramentas e falhas do kernel? Para o Roblox, inclui depuração, permissões especiais, falhas, atividade gráfica, bateria, presença de tráfego e log anterior. O relatório guarda estados, nomes reconhecidos e contagens. Descarta registros brutos e nomes de redes."),
             "network_tests":yes_no("Autoriza testes de DNS do sistema, DNS sobre HTTPS público e TLS com servidores públicos do Roblox?"),
             "screenshot":yes_no("Quer a opção de revisar e anexar uma captura real de um achado?")}
 

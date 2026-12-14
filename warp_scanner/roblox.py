@@ -52,6 +52,11 @@ def package_info(ctx, package):
     if re.search(r"(?i)(unable to find package|unknown package|package .* not found)", text):
         data.update(verified=True, present=False)
     elif re.search(r"Package\s*\[" + re.escape(package) + r"\]", text):
+        # Evita atribuir ao Roblox os dados de pacotes vizinhos em dumps de fabricante.
+        block = re.search(r"(?ms)^[ \t]*Package\s+\[" + re.escape(package) +
+                          r"\].*?(?=^[ \t]*Package\s+\[|\Z)", text)
+        if block:
+            text = block[0]
         data.update(verified=True, present=True)
         for field in ("versionName", "firstInstallTime", "lastUpdateTime"):
             match = re.search(r"(?m)^\s*" + field + r"=([^\r\n]+)", text)
@@ -64,6 +69,9 @@ def package_info(ctx, package):
         # O dump moderno mantém firstInstallTime por usuário, o antigo por pacote.
         # Nunca vincular a data de outro perfil a eventos do perfil principal.
         if package == PACKAGE and ("0", "true") in users:
+            flags = re.search(r"(?m)^[ \t]*(?:pkgFlags|flags)=\[([^\]\r\n]*)\]", text) if block else None
+            if flags and flags[1].strip():
+                data["debuggable"] = "DEBUGGABLE" in flags[1].split()
             sections = re.split(r"(?m)^[ \t]*User (\d+):", text)
             if "0" in sections[1::2]:
                 index = next(i for i in range(1, len(sections), 2) if sections[i] == "0")
@@ -132,6 +140,17 @@ def collect(ctx):
             else:
                 certificate_reason = "apksigner indisponível; não foi inventado um certificado de referência."
         checks.append({"name": "Certificado SHA-256", "requires": "none", "status": "OK" if isinstance(data["certificate"], list) else "NÃO VERIFICADO", "reason": certificate_reason})
+
+    if "debuggable" in info:
+        checks.append({"name": "Depuração no pacote do Roblox", "requires": info["requires"], "status": "OK",
+                       "reason": "O Android expõe o sinal DEBUGGABLE ativo. Pode ser uma versão de desenvolvimento."
+                       if info["debuggable"] else "O sinal DEBUGGABLE não aparece nas flags do pacote."})
+    else:
+        checks.append({"name": "Depuração no pacote do Roblox", "requires": "adb", "status": "NÃO VERIFICADO",
+                       "reason": "Flags do pacote principal indisponíveis."})
+    if any(ctx.consent.get(k) is not None for k in ("mvt_packages", "aleapp_packages")):
+        from .package_exports import compare
+        compare(ctx, info, data, checks, findings)
 
     # Somente stat em caminhos conhecidos; sem enumerar conteúdo privado.
     remnants = []

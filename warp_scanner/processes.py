@@ -261,6 +261,26 @@ def linker_diagnostics(ctx, pids):
 
 
 def collect(ctx):
+    # Consultar primeiro o processo atual. Fontes persistentes podem demorar
+    # ou estar indisponíveis sem invalidar os dados já coletados.
+    result = _collect_live(ctx)
+    from .forensics import collect as collect_deep_artifacts
+    try:
+        deep, findings, checks = collect_deep_artifacts(ctx)
+    except (OSError, ValueError, TypeError, RuntimeError, KeyError, TimeoutError):
+        deep = {"status": "NÃO VERIFICADO"}
+        findings = []
+        checks = [{"name": "Registros adicionais do Android", "requires": "adb",
+                   "status": deep["status"], "reason": "Consulta interrompida. Os dados do processo atual foram mantidos."}]
+    result["data"]["deep_artifacts"] = deep
+    result["checks"].extend(checks)
+    result["findings"].extend(findings)
+    if deep["status"] == "PARCIAL" and result["status"] == "NÃO VERIFICADO":
+        result["status"] = "PARCIAL"
+    return result
+
+
+def _collect_live(ctx):
     required = requirements(ctx)
     findings, checks = [], []
     kernel_data, kernel_findings, kernel_check = kernel_module_inventory(ctx)
@@ -355,4 +375,4 @@ def collect(ctx):
     checks.extend(frida_checks)
     checks.append({"name": "Portas e processos renomeados", "requires": "root", "status": "NÃO VERIFICADO", "reason": "Não varre conexões nem lista todos os processos; nomes podem ser ocultados."})
     partial = completed or resident_kib or memory_totals or kernel_check["status"] == "OK" or coverage["status"] == "PARCIAL" or exit_check["status"] in ("OK", "PARCIAL") or frida_data["status"] == "PARCIAL" or findings
-    return {"module": "M7", "requires": "adb", "status": "PARCIAL" if partial else "NÃO VERIFICADO", "reason": "Metadados do Roblox e sondas opcionais de Frida/kernel; sem dump de memória.", "findings": findings, "data": {"roblox_running": bool(pids), "completed_queries": completed, "ram_residente_kib": resident_kib, "smaps_rollup_kib": memory_totals, "mapas_observados": dict(map_counts), "bibliotecas_com_alias": len(seen_mapped), "frida": frida_data, "kernel_modules": kernel_data, "encerramentos_android": exit_events}, "checks": checks}
+    return {"module": "M7", "requires": "adb", "status": "PARCIAL" if partial else "NÃO VERIFICADO", "reason": "Metadados do Roblox e sondas opcionais de Frida/kernel; fontes profundas retêm somente marcadores filtrados.", "findings": findings, "data": {"roblox_running": bool(pids), "completed_queries": completed, "ram_residente_kib": resident_kib, "smaps_rollup_kib": memory_totals, "mapas_observados": dict(map_counts), "bibliotecas_com_alias": len(seen_mapped), "frida": frida_data, "kernel_modules": kernel_data, "encerramentos_android": exit_events}, "checks": checks}

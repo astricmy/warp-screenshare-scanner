@@ -1,7 +1,49 @@
 """M6: configuração técnica, sem armazenar servidores, contas ou IDs do aparelho."""
 from datetime import date
 import re
-from .roblox import PACKAGE_RE, package_info, query
+from .roblox import PACKAGE, PACKAGE_RE, package_info, query
+
+
+def system_context(ctx, checks):
+    """Guarda somente valores públicos conhecidos e a relação da depuração com o jogo."""
+    observations = {}
+    for key, title, allowed in (
+        ("ro.build.type", "Tipo de compilação", {"user", "userdebug", "eng"}),
+        ("ro.boot.vbmeta.device_state", "Estado indicado pelo VBMeta", {"locked", "unlocked"}),
+        ("ro.crypto.type", "Criptografia do armazenamento", {"file", "block"}),
+        ("ro.boot.veritymode", "Modo de verificação do sistema", {"enforcing", "eio", "disabled", "logging"}),
+    ):
+        raw = ctx.run(["getprop", key], timeout=2, max_bytes=128)
+        value = raw.text.strip() if raw.ok else ""
+        if value in allowed:
+            observations[key] = value
+        checks.append({"name": title, "requires": "none",
+                       "status": "OK" if key in observations else "NÃO VERIFICADO",
+                       "reason": observations.get(key, "Propriedade ausente ou não reconhecida.")})
+
+    indicators = {row.get("name"): row.get("value") for row in ctx.privilege.get("indicators", [])}
+    flash = indicators.get("ro.boot.flash.locked")
+    vbmeta = observations.get("ro.boot.vbmeta.device_state")
+    if flash in {"0", "1"} and vbmeta:
+        consistent = (flash == "1") == (vbmeta == "locked")
+        observations["bloqueio_coerente"] = consistent
+        checks.append({"name": "Concordância dos estados de bloqueio", "requires": "none", "status": "PARCIAL",
+                       "reason": "Os dois estados coincidem." if consistent else
+                       "Flash e VBMeta indicam estados diferentes. A interpretação depende do fabricante."})
+    result, cap, _ = query(ctx, ["settings", "get", "global", "debug_app"], timeout=3, max_bytes=512)
+    target = result.text.strip() if result.ok else ""
+    if target == "null" or PACKAGE_RE.fullmatch(target):
+        observations["debug_roblox"] = target == PACKAGE
+    if target == PACKAGE:
+        wait, _, _ = query(ctx, ["settings", "get", "global", "wait_for_debugger"], timeout=3, max_bytes=64)
+        if wait.ok and wait.text.strip() in {"0", "1"}:
+            observations["aguarda_depurador"] = wait.text.strip() == "1"
+    checks.append({"name": "Roblox selecionado para depuração", "requires": cap,
+                   "status": "OK" if "debug_roblox" in observations else "NÃO VERIFICADO",
+                   "reason": {True: "Selecionado. Isso não comprova conexão de um depurador.",
+                              False: "O jogo não está selecionado."}.get(observations.get("debug_roblox"),
+                                                                         "Configuração indisponível.")})
+    return observations
 
 
 def device_info(ctx):
@@ -100,6 +142,7 @@ def collect(ctx):
         {"name": "Device admin e fontes desconhecidas", "requires": "adb", "status": "NÃO VERIFICADO", "reason": "Interfaces variam por fabricante. VPN, DNS e proxy são cobertos em M11."},
         {"name": "Bootloader e SELinux", "requires": "none", "status": "PARCIAL", "reason": "Indicadores aparecem na sonda de privilégios; propriedades podem ser ocultadas/adulteradas."},
     ])
+    extra = system_context(ctx, checks) if ctx.consent.get("deep_android_logs") else {}
     return {"module": "M6", "requires": "none", "status": "PARCIAL", "reason": "Configurações são contexto técnico, não prova de uso de cheats.", "findings": findings,
-            "data": {"device": device, "settings": states, "usb_debug": observed.get("adb_enabled"),
+            "data": {"device": device, "settings": states, "contexto_sistema": extra, "usb_debug": observed.get("adb_enabled"),
                      "auto_time": observed.get("auto_time")}, "checks": checks}

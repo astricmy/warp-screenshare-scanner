@@ -115,7 +115,8 @@ def sanitize(value, key=""):
             return value
         if key == "session_code" and re.fullmatch(r"WARP-[A-Z0-9]{4,24}",value):
             return value
-        if key in {"timestamp","time","mtime","ctime","ctime_metadados","firstInstallTime","owner_first_install","lastUpdateTime","created"} and re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})?)?",value):
+        if key in {"timestamp","time","mtime","ctime","ctime_metadados","firstInstallTime","owner_first_install","lastUpdateTime","created",
+                   "boot_started_at","ultimo_shutdown","ultima_inicializacao"} and re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})?)?",value):
             try:
                 datetime.fromisoformat(value.replace("Z", "+00:00"))
                 return value

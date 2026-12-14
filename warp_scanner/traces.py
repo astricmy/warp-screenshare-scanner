@@ -52,7 +52,7 @@ def collect(ctx):
     except OSError:
         pass
     checks.extend([
-        {"name": "Uso anterior, UIDs órfãos e remoções em logs", "requires": "adb", "status": "NÃO VERIFICADO", "reason": "Usagestats, notificações, batterystats, netstats, logcat e bugreport globais não são lidos: podem conter atividade pessoal não relacionada."},
+        {"name": "UIDs órfãos e atividade geral de outros apps", "requires": "adb", "status": "NÃO VERIFICADO", "reason": "M7 e M9 tratam registros específicos do jogo e do sistema. Um UID antigo pode ter sido reutilizado e não identifica com segurança um app removido."},
         {"name": "SQLite/WAL/freelist e ABX", "requires": "root", "status": "NÃO VERIFICADO", "reason": "Não copia bancos nem recupera registros apagados: a leitura bruta pode incluir mensagens, cookies e credenciais."},
         {"name": "Lixeiras de fabricantes/apps", "requires": "root", "status": "NÃO VERIFICADO", "reason": "Apenas nomes .trashed em caminhos já autorizados; lixeiras privadas e pastas de mídia não são abertas."},
     ])

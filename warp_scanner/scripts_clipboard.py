@@ -16,6 +16,7 @@ from .safety import contains_credential, read_bounded_file, redact, safe_url, no
 from . import tas
 from .text_model import review_candidate, review_priority
 from .downloads_browser import is_history_export
+from .package_exports import is_export
 
 _URL_RE = re.compile(r"https?://[^\s\"'<>\)\]\}]+", re.I)
 _TEXT_EXT = {".txt", ".log", ".lua", ".luau", ".json"}
@@ -125,7 +126,7 @@ def collect(ctx) -> dict:
             ext = path.suffix.lower()
             if ext not in _TEXT_EXT | {".zip", ".apks"}:
                 continue
-            if is_history_export(path, ctx.storage, getattr(ctx.args, "history_export", None)):
+            if is_export(ctx, path) or is_history_export(path, ctx.storage, getattr(ctx.args, "history_export", None)):
                 continue
             if ext == ".zip" and path.name.casefold().startswith("takeout-"):
                 continue

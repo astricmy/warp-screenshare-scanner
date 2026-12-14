@@ -43,6 +43,10 @@ def arguments(argv=None):
                         help="Nome do Discord informado pelo jogador, incluído apenas com consentimento")
     parser.add_argument("--discord-id", default="", help="ID público do Discord informado pelo jogador ou pela staff (opcional)")
     parser.add_argument("--history-export", default="", help="Caminho da exportação de histórico escolhida pelo jogador")
+    parser.add_argument("--aleapp-packages", default="", metavar="ARQUIVO.tsv",
+                        help="Nome da tabela de pacotes do ALEAPP em Download para comparar somente o Roblox")
+    parser.add_argument("--mvt-packages", default="", metavar="ARQUIVO.json",
+                        help="Nome da exportação dumpsys_packages do MVT em Download para comparar somente o Roblox")
     parser.add_argument("--output",type=Path,help="Diretório explícito para salvar os relatórios minimizados")
     parser.add_argument("--version",action="version",version=config.VERSION)
     args=parser.parse_args(argv)
@@ -56,6 +60,7 @@ def arguments(argv=None):
 
 
 def synthetic_modules(ctx):
+    from datetime import datetime, timedelta, timezone
     from warp_scanner.scripts_clipboard import analyze_text
     specimen='loadstring(game:HttpGet("https://raw.githubusercontent.com/warp-fixture/demo/main/test.lua?discard=1"))() getgenv()'
     result=analyze_text(specimen,ctx.signatures)
@@ -70,9 +75,15 @@ def synthetic_modules(ctx):
                             "usb_debug":True,"auto_time":True})
     modules.append({"module":"M8","requires":"none","status":"PARCIAL","reason":"Fixture em memória, sem arquivos reais nem clipboard","data":{},"findings":[finding],"checks":[{"name":"Fixture Lua","requires":"none","status":"OK","reason":"Análise estática em memória"}]})
     modules.extend(unavailable(m,"Simulação: aparelho e rede não consultados") for m in ("M9","M10","M11"))
-    modules[8].update(status="PARCIAL", reason="Sessões de uso fictícias para demonstração.",
+    started = datetime.now(timezone.utc) - timedelta(hours=2, minutes=12)
+    modules[8].update(status="PARCIAL", reason="Sessões e reinício fictícios para demonstração.",
                       data={"uso_roblox":{"segundos_pareados_observados":4320,"intervalos_pareados":2,
-                                          "total_exato_72h":None}})
+                                          "total_exato_72h":None},
+                            "boot":{"uptime_seconds":7920,"uptime_human":"2 h 12 min",
+                                    "boot_started_at":started.isoformat(),"motivo":"reboot","detalhe":"userrequested",
+                                    "historico":{"status":"PARCIAL","eventos_consultados":2,
+                                                 "desligamentos_registrados":1,"inicializacoes_registradas":1,
+                                                 "ultimo_evento":{"tipo":"STARTUP","time":(started+timedelta(seconds=45)).isoformat()}}}})
     return modules
 
 
@@ -230,7 +241,8 @@ def main(argv=None):
         modules=synthetic_modules(ctx)
         integrity={"status":"SIMULAÇÃO — sem verificação remota"}
     else:
-        from warp_scanner import privilege, roblox, identity, cheats, traces, downloads_browser, environment, processes, scripts_clipboard, device_history, authenticity, network
+        from warp_scanner import privilege, roblox, identity, cheats, traces, downloads_browser, environment, processes, scripts_clipboard, device_history, authenticity, network, package_exports
+        package_exports.select(ctx, ui.yes_no)
         args.verify_ownership = bool(args.nick)
         identity.ask_profiles(args, consent.get("discord"), ui.text_answer)
         if consent.get("browser_history") and not args.history_export:
@@ -244,7 +256,7 @@ def main(argv=None):
             ctx.privilege.update(classification="NÃO VERIFICADO", mode="PADRÃO")
         print(f"{ctx.privilege['classification']} | {ctx.privilege['mode']}")
         if ctx.privilege.get("root"):
-            print("ALERTA: root confirmado; consultas privilegiadas restritas a metadados autorizados.")
+            print("ALERTA: root confirmado. Consultas privilegiadas restritas às etapas autorizadas.")
         signatures,signatures_status,signatures_digest=load_signatures(config.BASE_DIR,local_only=args.dry_run)
         ctx.signatures=signatures
         if not args.session_code and saved_invite():

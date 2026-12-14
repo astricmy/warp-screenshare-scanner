@@ -144,6 +144,32 @@ def proxy_result(report, s):
         return boolean(False, "nenhum sinal forte em proxy, VPN, DNS e certificados" + ("; " + ", ".join(notes) if notes else ""))
     return boolean(None, "cobertura de rede incompleta" + ("; observado: " + ", ".join(notes) if notes else ""))
 
+def boot_summary(boot):
+    reason = boot.get("motivo")
+    detail = boot.get("detalhe")
+    if reason == "reboot":
+        state = "reinício indicado pelo Android" if detail else "motivo genérico de boot, tipo indeterminado"
+    elif reason in {"shutdown", "poweroff"}:
+        state = "desligamento indicado pelo Android"
+    elif reason in {"watchdog", "kernel_panic"}:
+        state = "reinício após falha indicado pelo Android"
+    elif reason in {"cold", "hard", "warm", "recovery", "bootloader"}:
+        state = "tipo indeterminado"
+    else:
+        state = "não verificado"
+    history = boot.get("historico") or {}
+    last = history.get("ultimo_evento") or {}
+    event_time = when(last.get("time"))
+    if history.get("status") in {"PARCIAL", "OK"} and event_time != "N/A":
+        event = {"SHUTDOWN": "encerramento do Android por volta de",
+                 "STARTUP": "Android iniciado em"}.get(last.get("tipo"))
+        if event:
+            if state == "não verificado":
+                state = "tipo indeterminado"
+            state += f" • {event} {event_time}"
+    return state
+
+
 def overview(report, top=4):
     data = {m["module"]: m.get("data", {}) for m in report["modules"]}
     identity, env, hist = (data.get(k, {}) for k in ("M2", "M6", "M9"))
@@ -175,6 +201,12 @@ def overview(report, top=4):
     patch = device.get("security_patch", "")
     patch = fixed(patch) if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", patch) else "N/A"
     lines.append(f"📱 **Device:** **{span(model or 'N/A',64)}** | Android {span(device.get('android', 'N/A'),16)} (patch {patch})")
+    boot = hist.get("boot") or {}
+    uptime = boot.get("uptime_human")
+    boot_started = when(boot.get("boot_started_at"))
+    uptime_line = span(uptime, 24) if isinstance(uptime, str) and uptime else "não verificado"
+    lines.append(f"⏱️ **Tempo ligado** · {uptime_line}" + (f" • desde aprox. {boot_started}" if boot_started != "N/A" else ""))
+    lines.append("🔄 **Reinício/desligamento** · " + boot_summary(boot))
     mode = privilege.get("mode")
     mode = mode if mode in ("PADRÃO", "PADRÃO+", "AVANÇADO") else "N/A"
     lines.append(f"⚙️ **System Info:** **{mode}** | Scanner {fixed('v'+report['version'])}" + (" • simulação" if report["synthetic"] else ""))
@@ -263,10 +295,12 @@ def message(report, avatar=False):
     desc = overview(report)
     ai_review = report.get("ai_review")
     summary_limit = 2900 if ai_review else 3800
+    shown = 4
     for top in (3, 2, 1, 0):
         if units(desc) <= summary_limit:
             break
         desc = overview(report, top)
+        shown = top
     profile = profile_url(module(report, "M2").get("data", {}))
     main = {"title":"🛡️ Relatório de Verificação | WARP SCREENSHARE", "description":desc,
             "color":0xFFFFFF, "timestamp":report["timestamp"],
@@ -292,7 +326,7 @@ def message(report, avatar=False):
             embeds.append({"title":title, "description":body, "color":0x010101})
             budget -= units(title)+units(body)
     ranked = [f for f in report["findings"] if f["level"] in LEVELS]
-    extra = ["\n".join(finding_lines(f)) for f in ranked[4:]]
+    extra = ["\n".join(finding_lines(f)) for f in ranked[shown:shown+3]]
     timeline = ["Horários em UTC-3; podem indicar a coleta.",
                 *(f"{when(f['time'])} • {span(f['description'], 58)}" for f in report["timeline"][:3])]
     add("Achados e linha do tempo", [*extra[:3], *timeline, "Lista completa dos registros retidos nos anexos."], min(650 if ai_review else 850, budget//3 if ai_review else budget//2))
