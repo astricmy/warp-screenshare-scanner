@@ -207,13 +207,15 @@ export function webhookURL(value) {
   } catch { throw new PublicError(503, "Destino do relay não configurado."); }
 }
 
+const PACKAGE = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/;
+
 export async function sensitiveSignatures(env) {
   const source = env.SENSITIVE_SIGNATURES_JSON;
   if (!source) return reply(404, "Base sensível não configurada.");
   try {
     if (typeof source !== "string" || encoder.encode(source).length > MAX_BYTES) throw new Error();
     const base = JSON.parse(source);
-    object(base, ["schema_version", "version", "updated_at", "notice", "roblox", "proxy_mitm", "entries", "scripts"], ["schema_version", "version", "entries", "scripts"]);
+    object(base, ["schema_version", "version", "updated_at", "notice", "roblox", "proxy_mitm", "entries", "scripts", "ferramentas"], ["schema_version", "version", "entries", "scripts"]);
     if (base.schema_version !== 1 || typeof base.version !== "string" || base.version.length > 100 || !Array.isArray(base.entries) || base.entries.length > 2000) throw new Error();
     const stringList = (values, pattern = null) => {
       if (!Array.isArray(values) || values.length > 2000 || values.some(v => typeof v !== "string" || !v.length || v.length > 1024 || (pattern && !pattern.test(v)))) throw new Error();
@@ -223,14 +225,22 @@ export async function sensitiveSignatures(env) {
       for (const k of ["id", "nome", "categoria", "fonte", "atualizado_em"]) text(entry[k], 1024);
       if (typeof entry.verificado !== "boolean" || !["alta", "media", "baixa"].includes(entry.confianca)) throw new Error();
       for (const k of ["plataformas", "rotulos", "dominios", "tokens_contextuais"]) stringList(entry[k]);
-      stringList(entry.pacotes, /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/);
+      stringList(entry.pacotes, PACKAGE);
       for (const k of ["hashes_apk", "certificados_sha256"]) stringList(entry[k], /^[a-f0-9]{64}$/i);
       for (const k of ["pastas", "arquivos"]) {
         stringList(entry[k]);
         if (entry[k].some(v => v === "." || v === ".." || /[\\/\x00-\x1f]/.test(v))) throw new Error();
       }
     }
-    object(base.scripts, ["funcoes_executor", "bibliotecas_gui", "ofuscadores", "hosts_script", "repos_bloqueados", "hashes_script", "urls_bloqueadas", "note"], ["funcoes_executor", "bibliotecas_gui", "ofuscadores", "hosts_script", "repos_bloqueados", "hashes_script"]);
+    object(base.scripts, ["funcoes_executor", "bibliotecas_gui", "ofuscadores", "hosts_script", "repos_bloqueados", "hashes_script", "urls_bloqueadas", "note", "artefatos_hub"], ["funcoes_executor", "bibliotecas_gui", "ofuscadores", "hosts_script", "repos_bloqueados", "hashes_script"]);
+    if ("artefatos_hub" in base.scripts) {
+      const hub = base.scripts.artefatos_hub;
+      object(hub, ["extensoes", "nota"], ["extensoes"]);
+      if ("nota" in hub) text(hub.nota, 1024);
+      if (!hub.extensoes || typeof hub.extensoes !== "object" || Array.isArray(hub.extensoes)) throw new Error();
+      const extensions = Object.entries(hub.extensoes);
+      if (extensions.length > 64 || extensions.some(([ext, name]) => !/^\.[a-z0-9]{1,16}$/.test(ext) || typeof name !== "string" || !name.length || name.length > 128)) throw new Error();
+    }
     for (const k of ["funcoes_executor", "bibliotecas_gui", "ofuscadores", "hosts_script"]) stringList(base.scripts[k]);
     for (const k of ["repos_bloqueados", "hashes_script", "urls_bloqueadas"]) {
       if (!(k in base.scripts)) continue;
@@ -257,9 +267,27 @@ export async function sensitiveSignatures(env) {
       }
     }
     if (base.roblox !== undefined) {
-      object(base.roblox, ["package", "official_certificates_sha256", "source"]);
+      object(base.roblox, ["package", "official_certificates_sha256", "source", "pacotes_oficiais"], ["package", "official_certificates_sha256", "source"]);
       if (base.roblox.package !== "com.roblox.client") throw new Error();
       stringList(base.roblox.official_certificates_sha256, /^[a-f0-9]{64}$/i); text(base.roblox.source, 1024);
+      if ("pacotes_oficiais" in base.roblox) {
+        stringList(base.roblox.pacotes_oficiais, PACKAGE);
+        if (!base.roblox.pacotes_oficiais.includes("com.roblox.client")) throw new Error();
+      }
+    }
+    if (base.ferramentas !== undefined) {
+      const tools = base.ferramentas;
+      object(tools, ["versao", "nota", "apps"], ["versao", "apps"]);
+      if (tools.versao !== 1 || !Array.isArray(tools.apps) || tools.apps.length > 256) throw new Error();
+      if ("nota" in tools) text(tools.nota, 1024);
+      for (const app of tools.apps) {
+        object(app, ["nome", "categoria", "nivel", "peso", "verificado", "fonte", "atualizado_em", "pacote", "prefixo"], ["nome", "categoria", "nivel", "peso", "verificado", "fonte", "atualizado_em"]);
+        text(app.nome, 128); text(app.categoria, 64); text(app.peso, 64); text(app.fonte, 1024); text(app.atualizado_em, 32);
+        if (typeof app.verificado !== "boolean" || !["CONFIRMADO", "PROVÁVEL", "INDÍCIO", "INFORMATIVO"].includes(app.nivel)) throw new Error();
+        if (("pacote" in app) === ("prefixo" in app)) throw new Error();
+        if ("pacote" in app && (typeof app.pacote !== "string" || !PACKAGE.test(app.pacote))) throw new Error();
+        if ("prefixo" in app && (typeof app.prefixo !== "string" || !/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*\.?$/.test(app.prefixo) || app.prefixo.length > 256)) throw new Error();
+      }
     }
     const bytes = encoder.encode(source);
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(x => x.toString(16).padStart(2, "0")).join("");

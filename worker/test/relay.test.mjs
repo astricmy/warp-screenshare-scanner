@@ -192,6 +192,23 @@ test("base pública completa também atende schema sensível", async () => {
   const source = await readFile(new URL("../../signatures.json", import.meta.url), "utf8");
   assert.equal((await sensitiveSignatures({ SENSITIVE_SIGNATURES_JSON: source })).status, 200);
 });
+test("seções de ferramentas, pacotes oficiais e hubs são validadas", async () => {
+  const valid = JSON.parse(await readFile(new URL("../../signatures.json", import.meta.url), "utf8"));
+  const broken = [
+    base => { base.ferramentas.apps[0].pacote = "../evil"; },
+    base => { base.ferramentas.apps[0].prefixo = "com.exemplo."; },
+    base => { delete base.ferramentas.apps[0].pacote; },
+    base => { base.ferramentas.apps[0].nivel = "ALTO"; },
+    base => { base.ferramentas.apps[0].extra = 1; },
+    base => { base.roblox.pacotes_oficiais = ["com.roblox.client.mod"]; },
+    base => { base.scripts.artefatos_hub.extensoes["../x"] = "X"; },
+    base => { base.ferramentas.versao = 2; },
+  ];
+  for (const change of broken) {
+    const base = structuredClone(valid); change(base);
+    assert.equal((await sensitiveSignatures({ SENSITIVE_SIGNATURES_JSON: JSON.stringify(base) })).status, 503);
+  }
+});
 test("GET signatures usa token e quotas sem consumir entrega", async () => {
   const env = environment(); env.SENSITIVE_SIGNATURES_JSON = JSON.stringify(signatureBase());
   const headers = { "CF-Connecting-IP": "192.0.2.1", Authorization: `Bearer ${await createToken(secret, claims())}` };
