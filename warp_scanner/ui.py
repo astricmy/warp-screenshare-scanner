@@ -102,6 +102,7 @@ def consent_screen():
             "installed_apps":yes_no("Autoriza consultar os nomes dos apps instalados para procurar executores, clones do Roblox e ferramentas de ocultação? Só correspondências entram no relatório."),
             "kernel_inventory":yes_no("Autoriza, se possível, ler via root/ADB somente os nomes de módulos em /proc/modules? Não lê memória."),
             "memory_scan":yes_no("Memória • Com root, procurar na RAM do Roblox nomes de funções usadas por executores? Só nomes e contagens entram no relatório."),
+            "deep_system":yes_no("Varredura profunda • Com ADB, Shizuku ou root, examinar o APK instalado do Roblox, falhas registradas, apps abertos recentemente, janelas flutuantes e binários em /data/local/tmp? Com root, também a pasta privada do Roblox e configurações de hook. Só correspondências e contagens entram no relatório."),
             "frida_probe":yes_no("Frida • Verificar processos, sockets, bibliotecas e até 250 linhas de log do jogo? Sem injeção nem envio de logs brutos."),
             "ai_analysis":yes_no("IA • Enviar apenas totais, pontuação e cobertura à OpenAI via servidor da equipe? Pode consumir créditos."),
             "discord":yes_no("Quer informar seu nick do Discord para o relatório?"),

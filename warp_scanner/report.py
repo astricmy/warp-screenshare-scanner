@@ -80,7 +80,10 @@ def render_text(report, *, include_extra_tas=False):
                                ("certificado_sha256","Certificado"), ("estado","Estado"),
                                ("minutos_antes_do_scan","Minutos antes do scan"), ("diferenca_horas","Diferença em horas"),
                                ("marcadores","Marcadores"), ("modulos","Módulos"), ("fontes","Fontes"),
-                               ("observacao","Observação"), ("limite","Limite da evidência")):
+                               ("observacao","Observação"), ("bibliotecas","Bibliotecas"), ("biblioteca","Biblioteca"),
+                               ("motivo","Motivo"), ("origem","Origem"), ("registro","Registro"), ("pastas","Pastas"),
+                               ("arquivos","Arquivos"), ("processos","Processos"), ("eventos","Eventos"), ("tipos","Tipos de janela"),
+                               ("portas","Portas"), ("limite","Limite da evidência")):
                 if key in e and e[key] not in ([], "", None):
                     value = e[key]
                     if isinstance(value, list):

@@ -68,7 +68,7 @@ def parse_manifest(data: bytes) -> dict:
     if len(data) < 8 or struct.unpack_from("<H", data, 0)[0] != 0x0003:
         raise ApkError("Manifesto binário ausente")
     strings: list[str] = []
-    info = {"package": "", "debuggable": None, "version_code": "", "shared_user_id": ""}
+    info = {"package": "", "debuggable": None, "version_code": "", "shared_user_id": "", "permissions": []}
     offset = struct.unpack_from("<H", data, 2)[0]
     seen_tags = 0
     while offset + 8 <= len(data):
@@ -97,7 +97,10 @@ def parse_manifest(data: bytes) -> dict:
                     info["shared_user_id"] = text[:128]
                 elif tag == "application" and name == "debuggable" and data_type == 0x12:
                     info["debuggable"] = value != 0
-            if tag == "application" or seen_tags > 64:
+                elif tag in ("uses-permission", "uses-permission-sdk-23") and name == "name" and text:
+                    if len(info["permissions"]) < 256 and text not in info["permissions"]:
+                        info["permissions"].append(text[:160])
+            if tag == "application" or seen_tags > 512:
                 break
         offset += size
     if not PACKAGE_RE.fullmatch(info["package"] or ""):

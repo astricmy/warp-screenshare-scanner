@@ -76,6 +76,28 @@ A verificação de ferramentas procura nomes de executáveis no PATH. Isso inclu
 
 A memória do Roblox (M7) só é lida com root e autorização própria. O scanner planeja as regiões no Python, porque o `sh` do Android usa inteiros de 32 bits, e lê até 192 MiB de regiões do alocador nativo com `dd`. O `grep` retorna apenas contagens dos nomes da API de executor.
 
+## Sistema profundo (M13)
+
+| Sinal | Fonte | Requer | Nível |
+|---|---|---|---|
+| Biblioteca de injeção/executor no APK | `pm path` + ZIP do APK instalado | nada (leitura do APK) | PROVÁVEL |
+| Removedor de assinatura, LSPatch, Xposed, Frida, classes de executor | DEX do APK instalado | nada | PROVÁVEL |
+| Permissões de sobreposição, todos os arquivos, instalar apps | manifesto do APK instalado | nada | INDÍCIO |
+| Biblioteca extraída que não veio do APK | `/data/app/.../lib/<abi>` | nada ou ADB | PROVÁVEL |
+| Biblioteca estranha no mapa de memória de uma falha | `dumpsys dropbox`, `/data/tombstones` | ADB; root para tombstones | PROVÁVEL |
+| App suspeito executado recentemente | `logcat -b events` (`am_proc_start`, `am_crash`...) | ADB | conforme o app |
+| Buffer de eventos esvaziado | cobertura do buffer x tempo ligado | ADB | INDÍCIO |
+| App suspeito nos recentes | `dumpsys activity recents` | ADB | conforme o app |
+| Roblox com janela flutuante | `dumpsys window windows` | ADB | PROVÁVEL |
+| Frida pelo conteúdo, executáveis e scripts | `/data/local/tmp` | ADB | PROVÁVEL / INDÍCIO |
+| Processo de pasta gravável como root, porta 27042 | `ps -A`, `/proc/net/tcp` | ADB | PROVÁVEL |
+| Play Protect desativado | `package_verifier_user_consent` | ADB | INDÍCIO |
+| Autoexec, Workspace, bibliotecas na pasta privada | `/data/data/com.roblox.client` | root | PROVÁVEL |
+| Roblox no escopo do LSPosed | `modules_config.db` | root | PROVÁVEL |
+| Root escondido do Roblox | `magisk.db`, `.allowlist` do KernelSU, `package_config` do APatch | root | INDÍCIO |
+
+Proteções contra falso positivo: marcas que são palavras comuns (Delta, Wave, Luna...) não valem na varredura do DEX; bibliotecas do sistema, WebView, Google Play Services, drivers de GPU e temas são ignoradas; o buffer de eventos só conta como esvaziado quando está quase vazio, começa poucos minutos antes do scan e o aparelho está ligado há mais de 2 h; gerenciadores de root, Shizuku, scrcpy e o próprio Termux não contam como processo suspeito.
+
 ## Limites
 
 As consultas existentes de root, módulos carregados, processo ativo, uso do jogo, assinatura do APK, proxy e DNS continuam nos respectivos módulos. Os diagnósticos adicionais não coletam RAM bruta, partições, registros apagados, bancos privados de apps, notificações, mensagens, localização, dados de SIM, tráfego Bluetooth, imagens recentes nem bugreports completos. Ferramentas de aquisição física e suítes comerciais não estão integradas. O WARP não altera permissões do Android para obter esses dados.

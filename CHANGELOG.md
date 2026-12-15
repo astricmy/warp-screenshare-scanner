@@ -1,5 +1,15 @@
 # Histórico
 
+## 0.5.0 — Sistema profundo por ADB e root (não publicada)
+
+- Novo M13, com autorização própria: anatomia do APK instalado do Roblox (bibliotecas de injeção e hook, removedores de assinatura, LSPatch/Xposed/Frida no DEX, permissões extras, bibliotecas extraídas que não vieram do APK).
+- Falhas do DropBox e tombstones: bibliotecas estranhas no mapa de memória do Roblox.
+- Log de eventos do sistema: apps suspeitos executados recentemente e buffer esvaziado antes do scan.
+- Tarefas recentes, janelas flutuantes na tela (inclusive do próprio Roblox), Play Protect desativado.
+- `/data/local/tmp`: Frida pelo conteúdo, executáveis nativos, processos de pastas graváveis e porta 27042.
+- Com root: estrutura de executor e bibliotecas na pasta privada do Roblox, escopo do LSPosed e ocultação de root (Magisk, KernelSU, APatch).
+- O manifesto do APK passa a expor as permissões pedidas. A análise de IA aceita M12 e M13.
+
 ## 0.4.0 — Varredura profunda e anti-bypass
 
 - Corrige a pasta do Delta não detectada: pastas de executor são reconhecidas pela estrutura (Autoexec, Workspace, Scripts, hubs) e não apenas por nomes com "executor". Pastas renomeadas, ocultas com ponto e o workspace dentro de `Android/data/com.roblox.client/files` também entram. A pasta com estrutura passa a pesar no veredito.

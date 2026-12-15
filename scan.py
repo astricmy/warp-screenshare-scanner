@@ -74,7 +74,7 @@ def synthetic_modules(ctx):
                                       "api_level":34,"security_patch":"2026-09-01"},
                             "usb_debug":True,"auto_time":True})
     modules.append({"module":"M8","requires":"none","status":"PARCIAL","reason":"Fixture em memória, sem arquivos reais nem clipboard","data":{},"findings":[finding],"checks":[{"name":"Fixture Lua","requires":"none","status":"OK","reason":"Análise estática em memória"}]})
-    modules.extend(unavailable(m,"Simulação: aparelho e rede não consultados") for m in ("M9","M10","M11","M12"))
+    modules.extend(unavailable(m,"Simulação: aparelho e rede não consultados") for m in ("M9","M10","M11","M12","M13"))
     started = datetime.now(timezone.utc) - timedelta(hours=2, minutes=12)
     modules[8].update(status="PARCIAL", reason="Sessões e reinício fictícios para demonstração.",
                       data={"uso_roblox":{"segundos_pareados_observados":4320,"intervalos_pareados":2,
@@ -229,7 +229,7 @@ def main(argv=None):
     if not args.test and os.name!="posix":
         print("Coleta disponível somente no Android/Termux. Use --test neste computador.")
         return 2
-    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","memory_scan","frida_probe","ai_analysis","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen()
+    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","memory_scan","deep_system","frida_probe","ai_analysis","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen()
     if consent is None:
         print("Consentimento recusado. Nenhum dado foi coletado.")
         ui.banner(args.plain)
@@ -251,7 +251,7 @@ def main(argv=None):
         modules=synthetic_modules(ctx)
         integrity={"status":"SIMULAÇÃO — sem verificação remota"}
     else:
-        from warp_scanner import privilege, roblox, identity, cheats, traces, downloads_browser, environment, processes, scripts_clipboard, device_history, authenticity, network, package_exports, anti_bypass
+        from warp_scanner import privilege, roblox, identity, cheats, traces, downloads_browser, environment, processes, scripts_clipboard, device_history, authenticity, network, package_exports, anti_bypass, deep_system
         package_exports.select(ctx, ui.yes_no)
         args.verify_ownership = bool(args.nick)
         identity.ask_profiles(args, consent.get("discord"), ui.text_answer)
@@ -292,7 +292,7 @@ def main(argv=None):
         integrity=collect_integrity(config.BASE_DIR)
         integrity.update(base_source=signatures_status,active_base_sha256=signatures_digest)
         modules=[]
-        for step_no,title,collectors in [(4,"Roblox e perfis",[(roblox,"M1"),(identity,"M2")]),(5,"Executores e rastros",[(cheats,"M3"),(traces,"M4")]),(6,"Downloads e ambiente",[(downloads_browser,"M5"),(environment,"M6")]),(7,"Processos, histórico e autenticidade",[(processes,"M7"),(device_history,"M9"),(authenticity,"M10")]),(8,"Scripts, clipboard e rede",[(scripts_clipboard,"M8"),(network,"M11"),(anti_bypass,"M12")])]:
+        for step_no,title,collectors in [(4,"Roblox e perfis",[(roblox,"M1"),(identity,"M2")]),(5,"Executores e rastros",[(cheats,"M3"),(traces,"M4")]),(6,"Downloads e ambiente",[(downloads_browser,"M5"),(environment,"M6")]),(7,"Processos, histórico e autenticidade",[(processes,"M7"),(device_history,"M9"),(authenticity,"M10")]),(8,"Scripts, clipboard e rede",[(scripts_clipboard,"M8"),(network,"M11"),(anti_bypass,"M12"),(deep_system,"M13")])]:
             ui.step(step_no,title)
             for collector,module_id in collectors:
                 try:

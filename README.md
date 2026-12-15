@@ -75,6 +75,15 @@ M12 procura **preparação para a telagem**: pastas alteradas nas últimas 2 h s
 
 Com root e autorização própria, M7 procura na memória de dados do Roblox nomes de funções que só executores registram no Luau (`identifyexecutor`, `hookmetamethod`, `getgenv` e outras 29). Scripts anti-exploit de jogos citam poucas. A partir de 12 distintas o achado é **PROVÁVEL**; de 6 a 11, indício. Só nomes e contagens são guardados.
 
+M13 examina, com autorização própria, áreas que apagar pastas não limpa:
+
+- **APK instalado do Roblox** (sem ADB, se o Android permitir ler): bibliotecas nativas de injeção ou hook, classes de removedores de assinatura (MT Manager), LSPatch, Xposed, Frida e pacotes com nome de executor dentro do DEX, permissões que o cliente oficial não usa e bibliotecas extraídas em `/data/app` que não vieram do APK.
+- **Falhas registradas** (DropBox e, com root, `/data/tombstones`): o mapa de memória de cada falha do Roblox revela bibliotecas carregadas de `/data/local/tmp`, de outros apps, da pasta privada ou da memória (`memfd`).
+- **Log de eventos do sistema**: clones, executores e ferramentas que rodaram nas últimas horas, mesmo já desinstalados, e buffer esvaziado (`logcat -c`) pouco antes do scan.
+- **Tarefas recentes e janelas na tela**: app suspeito nos recentes e o próprio Roblox desenhando janela flutuante (menu de executor).
+- **`/data/local/tmp` e processos**: Frida identificado pelo conteúdo mesmo renomeado, executáveis nativos, processos rodando de pastas graváveis como root e a porta 27042 aberta.
+- **Com root**: Autoexec, Workspace, pastas de executor e bibliotecas na pasta privada `/data/data/com.roblox.client`, Roblox no escopo do LSPosed e root escondido do Roblox (DenyList do Magisk, KernelSU, APatch).
+
 O [Shizuku](https://github.com/RikkaApps/Shizuku) substitui o pareamento por depuração sem fio. Com o `rish` exportado para o Termux e autorizado, o scanner usa o mesmo shell do ADB.
 
 M9 mostra o **tempo ligado** e a indicação de **reinício ou desligamento** abaixo do modelo do aparelho no Discord e no TXT. Se o Android expuser apenas uma inicialização do sistema, o tipo fica indeterminado. O histórico opcional cobre os registros disponíveis das últimas 24 h. Consulte [fontes adicionais e ferramentas](docs/FORENSICA_ANDROID.md) para interpretar as limitações e os campos do JSON.
@@ -97,6 +106,7 @@ Todos os domínios e aliases fornecidos para executores permanecem não validado
 | M10 | Identidade do APK e comparação do signatário com referências confiáveis |
 | M11 | Configuração de proxy, VPN e DNS, certificados, perfis e sondas consentidas |
 | M12 | Anti-bypass: limpeza recente, relógio, MTP, lixeiras, apps removidos, perfis paralelos, kernel e varredura profunda |
+| M13 | Sistema profundo (ADB/Shizuku/root): APK instalado, falhas, eventos, recentes, janelas, `/data/local/tmp` e, com root, pasta privada e hooks |
 
 Os achados de arquivo exibem o caminho observado, por exemplo `/storage/emulated/0/Download/Delta Executor.apk`. O nome pode ser alterado por qualquer pessoa. A revisão local compara referências e considera a força e a repetição dos sinais. Os detalhes por fonte estão em [Validação e autenticidade](docs/VALIDACAO.md) e [Rede](docs/REDE.md).
 

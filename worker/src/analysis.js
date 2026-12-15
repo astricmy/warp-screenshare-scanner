@@ -1,6 +1,6 @@
 import { PublicError, reply } from "./security.js";
 
-const MODULES = new Set(Array.from({ length: 11 }, (_, i) => `M${i + 1}`));
+const MODULES = new Set(Array.from({ length: 13 }, (_, i) => `M${i + 1}`));
 const LEVELS = new Set(["CONFIRMADO", "PROVÁVEL", "INDÍCIO", "INFORMATIVO"]);
 const STATUSES = new Set(["OK", "PARCIAL", "NÃO VERIFICADO"]);
 const VERDICTS = new Set(["LIMPO", "INCONCLUSIVO", "SUSPEITO", "ALTO RISCO"]);
@@ -20,7 +20,7 @@ export function validateAnalysis(value) {
   const allowed = ["verdict", "score", "partial_coverage", "modules", "finding_counts"];
   if (Object.keys(value).some(key => !allowed.includes(key)) || allowed.some(key => !(key in value))) throw new PublicError(400, "Resumo de análise inválido.");
   if (!VERDICTS.has(value.verdict) || !Number.isInteger(value.score) || value.score < 0 || value.score > 1000 || typeof value.partial_coverage !== "boolean") throw new PublicError(400, "Resumo de análise inválido.");
-  if (!Array.isArray(value.modules) || value.modules.length > 11 || !Array.isArray(value.finding_counts) || value.finding_counts.length > 44) throw new PublicError(400, "Resumo de análise inválido.");
+  if (!Array.isArray(value.modules) || value.modules.length > 13 || !Array.isArray(value.finding_counts) || value.finding_counts.length > 52) throw new PublicError(400, "Resumo de análise inválido.");
   const seen = new Set();
   const modules = value.modules.map(row => {
     if (!row || typeof row !== "object" || Array.isArray(row) || Object.keys(row).sort().join(",") !== "id,status" || !MODULES.has(row.id) || !STATUSES.has(row.status) || seen.has(row.id)) throw new PublicError(400, "Resumo de análise inválido.");
@@ -29,7 +29,7 @@ export function validateAnalysis(value) {
   });
   const groups = new Set();
   const finding_counts = value.finding_counts.map(row => {
-    if (!row || typeof row !== "object" || Array.isArray(row) || Object.keys(row).sort().join(",") !== "count,group" || typeof row.group !== "string" || !/^(?:M(?:[1-9]|1[01])):(?:CONFIRMADO|PROVÁVEL|INDÍCIO|INFORMATIVO)$/.test(row.group) || !Number.isInteger(row.count) || row.count < 1 || row.count > 1000 || groups.has(row.group)) throw new PublicError(400, "Resumo de análise inválido.");
+    if (!row || typeof row !== "object" || Array.isArray(row) || Object.keys(row).sort().join(",") !== "count,group" || typeof row.group !== "string" || !/^(?:M(?:[1-9]|1[0-3])):(?:CONFIRMADO|PROVÁVEL|INDÍCIO|INFORMATIVO)$/.test(row.group) || !Number.isInteger(row.count) || row.count < 1 || row.count > 1000 || groups.has(row.group)) throw new PublicError(400, "Resumo de análise inválido.");
     groups.add(row.group);
     return { group: row.group, count: row.count };
   });
@@ -96,7 +96,7 @@ export async function analyze(env, input) {
     max_output_tokens: 450,
     tools: [],
     input: [
-      { role: "developer", content: "Explique em português, com cautela, apenas os totais estruturados fornecidos. Os módulos são: M1 instalação Roblox; M2 perfil público; M3 pacotes/arquivos; M4 rastros/lixeira; M5 downloads; M6 dispositivo; M7 processos; M8 scripts/clipboard; M9 uso/reinstalação; M10 autenticidade APK; M11 rede/proxy; M12 anti-bypass e varredura profunda. Não infira culpa, não crie achados nem invente evidências; sinalize cobertura parcial e possíveis falsos positivos. Dê até dois próximos passos de verificação consentida. A IA é apenas apoio de leitura e não pode mudar pontuação ou veredito. Faça um resumo curto e no máximo duas observações, limitações e etapas. Retorne somente o JSON solicitado." },
+      { role: "developer", content: "Explique em português, com cautela, apenas os totais estruturados fornecidos. Os módulos são: M1 instalação Roblox; M2 perfil público; M3 pacotes/arquivos; M4 rastros/lixeira; M5 downloads; M6 dispositivo; M7 processos; M8 scripts/clipboard; M9 uso/reinstalação; M10 autenticidade APK; M11 rede/proxy; M12 anti-bypass e varredura profunda; M13 sistema profundo por ADB/root (APK instalado, falhas, eventos, janelas, binários). Não infira culpa, não crie achados nem invente evidências; sinalize cobertura parcial e possíveis falsos positivos. Dê até dois próximos passos de verificação consentida. A IA é apenas apoio de leitura e não pode mudar pontuação ou veredito. Faça um resumo curto e no máximo duas observações, limitações e etapas. Retorne somente o JSON solicitado." },
       { role: "user", content: JSON.stringify(summary) },
     ],
     text: { format: { type: "json_schema", name: "warp_scanner_review", strict: true, schema: OUTPUT_SCHEMA } },

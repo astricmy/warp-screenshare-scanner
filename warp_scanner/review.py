@@ -40,7 +40,9 @@ def apply(modules, ctx):
 _STRONG = {"pasta de executor": "pasta com estrutura de executor", "cliente modificado": "cliente Roblox modificado",
            "cliente não oficial": "clone do Roblox instalado", "memória": "API de executor na memória",
            "varredura profunda": "artefato de executor em outra área", "scripts": "script de executor",
-           "lixeira": "executor ou script apagado", "remoção": "app relacionado removido"}
+           "lixeira": "executor ou script apagado", "remoção": "app relacionado removido",
+           "biblioteca injetada": "biblioteca injetada no Roblox", "hook": "hook ativo no Roblox",
+           "instrumentação": "ferramenta de instrumentação ativa"}
 
 
 def correlate(modules, ctx):

@@ -11,7 +11,7 @@ from .net import request
 from .report_privacy import clean_span
 
 
-_MODULES = {f"M{i}" for i in range(1, 12)}
+_MODULES = {f"M{i}" for i in range(1, 14)}
 _LEVELS = {"CONFIRMADO", "PROVÁVEL", "INDÍCIO", "INFORMATIVO"}
 _STATUSES = {"OK", "PARCIAL", "NÃO VERIFICADO"}
 _URL = re.compile(r"(?i)\b(?:https?://|www\.)\S+")
@@ -49,8 +49,8 @@ def _payload(report, collected_modules=None):
         "verdict": verdict,
         "score": min(1000, max(0, report.get("score", 0))) if type(report.get("score")) is int else 0,
         "partial_coverage": report.get("partial_coverage") is True,
-        "modules": modules[:11],
-        "finding_counts": [{"group": key, "count": count} for key, count in sorted(counts.items())[:44]],
+        "modules": modules[:13],
+        "finding_counts": [{"group": key, "count": count} for key, count in sorted(counts.items())[:52]],
     }
 
 
