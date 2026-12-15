@@ -12,9 +12,17 @@ class_name = "Quota"
 name = "DELIVERIES"
 class_name = "Delivery"
 
+[[durable_objects.bindings]]
+name = "VT_CACHE"
+class_name = "VerdictCache"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Quota", "Delivery"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["VerdictCache"]
 
 # Não registrar cabeçalhos, corpos, tokens, IPs nem respostas do Discord.
 [observability]

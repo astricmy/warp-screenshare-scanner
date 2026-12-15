@@ -70,11 +70,12 @@ if printf 'x\000y\n' | grep -a -q y 2>/dev/null; then A=-a; else A=; fi
 find . -maxdepth 3 -type f 2>/dev/null | head -n 300 | while IFS= read -r f; do
   case "$(head -c 4 "$f" 2>/dev/null)" in *ELF) e=1 ;; *) e=0 ;; esac
   meta=$(stat -c '%s %Y' "$f" 2>/dev/null) || continue
-  fr=0
+  fr=0; h=-
   if [ "$e" = 1 ] && [ "${meta%% *}" -lt 96000000 ] 2>/dev/null; then
     grep $A -q -E "$1" "$f" 2>/dev/null && fr=1
+    h=$(sha256sum "$f" 2>/dev/null) && h=${h%% *} || h=-
   fi
-  printf '%s|%s|%s|%s\n' "$e" "$fr" "$meta" "$f"
+  printf '%s|%s|%s|%s|%s\n' "$e" "$fr" "$h" "$meta" "$f"
 done
 '''
 _PRIVATE_SCRIPT = r'''
@@ -565,13 +566,14 @@ def overlay_windows(ctx):
 def parse_tmp(text):
     rows = []
     for line in (text or "").splitlines():
-        parts = line.split("|", 3)
-        if len(parts) != 4:
+        parts = line.split("|", 4)
+        if len(parts) != 5:
             continue
-        elf, frida, meta, path = parts
+        elf, frida, digest, meta, path = parts
         size, _, mtime = meta.partition(" ")
         if size.isdigit() and mtime.isdigit():
             rows.append({"elf": elf == "1", "frida": frida == "1", "size": int(size), "mtime": int(mtime),
+                         "sha256": digest.lower() if re.fullmatch(r"[0-9a-fA-F]{64}", digest) else "",
                          "path": "/data/local/tmp/" + path.removeprefix("./")})
     return rows
 
@@ -593,11 +595,12 @@ def tmp_binaries(ctx):
                    PurePosixPath(r["path"]).suffix.casefold() in HUB_EXT]
         if frida:
             findings.append(ctx.finding("M13", "instrumentação", "Frida em /data/local/tmp (detectado pelo conteúdo)",
-                {"arquivos": [r["path"] for r in frida][:8], "limite": "Renomear o arquivo não esconde o conteúdo. Frida injeta código em apps."},
+                {"arquivos": [r["path"] for r in frida][:8], "hashes": [r["sha256"] for r in frida if r["sha256"]][:8],
+                 "limite": "Renomear o arquivo não esconde o conteúdo. Frida injeta código em apps."},
                 "PROVÁVEL", "instrumentation", cap, time=_iso(max(r["mtime"] for r in frida))))
         if others:
             findings.append(ctx.finding("M13", "instrumentação", "Executável nativo em /data/local/tmp",
-                {"arquivos": [r["path"] for r in others][:8],
+                {"arquivos": [r["path"] for r in others][:8], "hashes": [r["sha256"] for r in others if r["sha256"]][:8],
                  "limite": "Pode ser ferramenta de desenvolvimento. Injetores e servidores de hook costumam ficar aqui."},
                 "INDÍCIO", "hint", cap, time=_iso(max(r["mtime"] for r in others))))
         if scripts:

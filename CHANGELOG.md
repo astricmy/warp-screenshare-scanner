@@ -1,5 +1,12 @@
 # Histórico
 
+## 0.6.0 — Verificação dos achados com VirusTotal e IA (não publicada)
+
+- Com autorização própria, os achados suspeitos são verificados na nuvem: o celular calcula o SHA-256 dos arquivos (APK instalado, APKs, `.so`, scripts, binários de `/data/local/tmp`) e envia só hashes e metadados técnicos. Nenhum arquivo sai do aparelho.
+- O relay consulta o VirusTotal com a chave da staff (cache de 24 h e limite do plano gratuito) e pede à IA uma avaliação de cada achado com um dossiê técnico do APK do Roblox.
+- Regras fixas no celular: IA confiante + evidência técnica ou VirusTotal confirma; detecção do VirusTotal com rótulo de cheat reforça; a IA pode rebaixar achados fracos (nome, pasta) como falso positivo, mas nunca evidência de conteúdo (assinatura, biblioteca injetada, memória, hook).
+- O TXT, o Discord e cada achado mostram o resultado do VirusTotal, a opinião da IA e a decisão aplicada.
+
 ## 0.5.0 — Sistema profundo por ADB e root
 
 - Novo M13, com autorização própria: anatomia do APK instalado do Roblox (bibliotecas de injeção e hook, removedores de assinatura, LSPatch/Xposed/Frida no DEX, permissões extras, bibliotecas extraídas que não vieram do APK).

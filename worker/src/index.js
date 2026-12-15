@@ -1,14 +1,15 @@
 import { CODE, createToken, MAX_BYTES, PublicError, reply, opaqueKey, verifyToken, readBoundedJSON, validateReport, webhookURL, sensitiveSignatures } from "./security.js";
-export { Quota, Delivery } from "./state.js";
+export { Quota, Delivery, VerdictCache } from "./state.js";
 import { MAX_WIRE_BYTES, verifyEvidence } from "./evidence.js";
 import { analyze } from "./analysis.js";
+import { verify } from "./verify.js";
 
 export default {
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
       if (url.protocol !== "https:") return reply(400, "HTTPS obrigatório.");
-      if (!["/report", "/analysis", "/signatures", "/session"].includes(url.pathname) || url.search) return reply(404, "Rota inexistente.");
+      if (!["/report", "/analysis", "/verify", "/signatures", "/session"].includes(url.pathname) || url.search) return reply(404, "Rota inexistente.");
       const signatureRequest = url.pathname === "/signatures";
       if (request.method !== (signatureRequest ? "GET" : "POST")) return reply(405, signatureRequest ? "Use GET." : "Use POST.");
       // Verificar configuração antes de abrir contadores persistentes.
@@ -49,6 +50,11 @@ export default {
         if (!(await aiQuota.fetch("https://internal/consume", { method: "POST", body: JSON.stringify({ limit: 5, seconds: 60 }) })).ok) return reply(429, "Limite de análise atingido.", { retry_after: 60 });
         const summary = await readBoundedJSON(request, 8192);
         return await analyze(env, summary);
+      }
+      if (url.pathname === "/verify") {
+        const verifyQuota = env.QUOTAS.get(env.QUOTAS.idFromName(`verify:${codeKey}`));
+        if (!(await verifyQuota.fetch("https://internal/consume", { method: "POST", body: JSON.stringify({ limit: 5, seconds: 60 }) })).ok) return reply(429, "Limite de verificação atingido.", { retry_after: 60 });
+        return await verify(env, await readBoundedJSON(request, 32768));
       }
       const header = request.headers.get("X-Warp-Evidence");
       if (header !== null && header !== "png") return reply(400, "Tipo de evidência inválido.");

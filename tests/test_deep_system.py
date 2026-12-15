@@ -240,8 +240,8 @@ class WindowAndTaskTests(unittest.TestCase):
 
 class BinaryTests(unittest.TestCase):
     def test_tmp_processes_and_frida_port(self):
-        tmp = ("1|1|5000000 1765700000|./srv\n1|0|20000 1765700000|./tool/injector\n"
-               "0|0|12 1765700000|./farm.lua\n0|0|10 1765700000|./notes.txt\n")
+        tmp = ("1|1|" + "ab" * 32 + "|5000000 1765700000|./srv\n1|0|-|20000 1765700000|./tool/injector\n"
+               "0|0|-|12 1765700000|./farm.lua\n0|0|-|10 1765700000|./notes.txt\n")
         ps = ("USER PID NAME ARGS\nroot 1 init /system/bin/init second_stage\n"
               "root 900 srv /data/local/tmp/srv -l 0.0.0.0\nroot 901 ksud /data/adb/ksud daemon\n"
               "root 960 python /data/data/com.termux/files/usr/bin/python scan.py\n"
@@ -253,6 +253,7 @@ class BinaryTests(unittest.TestCase):
         findings, checks, data = deep_system.tmp_binaries(ctx)
         by = {f["description"]: f for f in findings}
         self.assertEqual(by["Frida em /data/local/tmp (detectado pelo conteúdo)"]["evidence"]["arquivos"], ["/data/local/tmp/srv"])
+        self.assertEqual(by["Frida em /data/local/tmp (detectado pelo conteúdo)"]["evidence"]["hashes"], ["ab" * 32])
         self.assertEqual(by["Executável nativo em /data/local/tmp"]["evidence"]["arquivos"], ["/data/local/tmp/tool/injector"])
         self.assertIn("Scripts do Roblox em /data/local/tmp", by)
         process = by["Processo rodando de pasta gravável como root"]

@@ -229,7 +229,7 @@ def main(argv=None):
     if not args.test and os.name!="posix":
         print("Coleta disponível somente no Android/Termux. Use --test neste computador.")
         return 2
-    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","memory_scan","deep_system","frida_probe","ai_analysis","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen()
+    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","memory_scan","deep_system","frida_probe","ai_analysis","cloud_verification","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen()
     if consent is None:
         print("Consentimento recusado. Nenhum dado foi coletado.")
         ui.banner(args.plain)
@@ -311,7 +311,14 @@ def main(argv=None):
     from warp_scanner.identity import discord_identity
     add_locations(ctx,modules)
     modules=review.apply(modules,ctx)
+    verification=None
+    if consent.get("cloud_verification") and not (args.test or args.dry_run):
+        from warp_scanner.verification import verify
+        print("Verificando os achados suspeitos (VirusTotal e IA)…", flush=True)
+        verification=verify(ctx,modules,args.session_code)
     report=build(ctx,modules,integrity,synthetic=args.test)
+    if verification is not None:
+        report["verificacao_nuvem"]=verification
     report["discord_identity"]=discord_identity(args.discord_user, args.discord_id) if consent.get("discord") else {"status":"NÃO VERIFICADO"}
     if not consent.get("discord") and not args.test:
         report["discord_identity"]["reason"] = "Inclusão do Discord recusada."

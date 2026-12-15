@@ -330,6 +330,10 @@ def message(report, avatar=False):
     timeline = ["Horários em UTC-3; podem indicar a coleta.",
                 *(f"{when(f['time'])} • {span(f['description'], 58)}" for f in report["timeline"][:3])]
     add("Achados e linha do tempo", [*extra[:3], *timeline, "Lista completa dos registros retidos nos anexos."], min(650 if ai_review else 850, budget//3 if ai_review else budget//2))
+    verification = report.get("verificacao_nuvem")
+    if verification:
+        from .report import verification_lines
+        add("Verificação • VirusTotal e IA", [span(line, 200) for line in verification_lines(verification)], min(700, budget//3))
     critical = [f"{m['module']} • {LABELS.get(m['module'], 'Verificação')}: {m['status']}" for m in report["modules"]]
     ram = module(report, "M7").get("data", {}).get("resumo_memoria")
     memory = "Memória do Roblox · " + (span(ram, 140) if ram else "sem leitura")

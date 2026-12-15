@@ -83,7 +83,8 @@ def render_text(report, *, include_extra_tas=False):
                                ("observacao","Observação"), ("bibliotecas","Bibliotecas"), ("biblioteca","Biblioteca"),
                                ("motivo","Motivo"), ("origem","Origem"), ("registro","Registro"), ("pastas","Pastas"),
                                ("arquivos","Arquivos"), ("processos","Processos"), ("eventos","Eventos"), ("tipos","Tipos de janela"),
-                               ("portas","Portas"), ("limite","Limite da evidência")):
+                               ("portas","Portas"), ("virustotal","VirusTotal"), ("verificacao_ia","Revisão da IA"),
+                               ("decisao_verificacao","Decisão da verificação"), ("limite","Limite da evidência")):
                 if key in e and e[key] not in ([], "", None):
                     value = e[key]
                     if isinstance(value, list):
@@ -108,6 +109,9 @@ def render_text(report, *, include_extra_tas=False):
             lines.append("  Memória do Roblox · " + m["data"]["resumo_memoria"])
         for c in m.get("checks", []):
             lines.append(f"  {c['name']}: {c['status']} • {c.get('reason', '')}")
+    verification = report.get("verificacao_nuvem")
+    if verification:
+        lines.extend(["", "VERIFICAÇÃO NA NUVEM (VIRUSTOTAL + IA)"] + verification_lines(verification))
     ai_review = report.get("ai_review")
     if ai_review:
         lines.extend(["", "ANÁLISE AUXILIAR DA IA — NÃO ALTERA O VEREDITO", ai_review.get("summary", "Análise não disponível.")])
@@ -170,3 +174,19 @@ def _envelope(report, captures, avatar):
                             "content":base64.b64encode(avatar).decode("ascii")})
     return {"session_code":report["session_code"], "scan_id":report["scan_id"],
             "payload":message(report, avatar=with_avatar), "attachments":attachments}
+
+
+def verification_lines(verification):
+    """Resumo da verificação na nuvem para o TXT e o Discord."""
+    if verification.get("status") != "OK":
+        return ["Estado: " + str(verification.get("motivo", "não realizada"))]
+    lines = [f"Achados verificados: {verification.get('achados_verificados', 0)} • hashes consultados: "
+             f"{verification.get('hashes_consultados', 0)} • no VirusTotal: {verification.get('catalogados_virustotal', 0)} "
+             f"({verification.get('com_deteccao', 0)} com detecção)"]
+    if verification.get("resumo_ia"):
+        lines.append("IA: " + str(verification["resumo_ia"]))
+    for change in verification.get("alteracoes", [])[:8]:
+        lines.append(f"{change['antes']} → {change['depois']}: {change['descricao']} ({change['motivo']})")
+    if not verification.get("alteracoes"):
+        lines.append("Nenhum nível alterado pela verificação.")
+    return lines

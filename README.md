@@ -84,6 +84,20 @@ M13 examina, com autorização própria, áreas que apagar pastas não limpa:
 - **`/data/local/tmp` e processos**: Frida identificado pelo conteúdo mesmo renomeado, executáveis nativos, processos rodando de pastas graváveis como root e a porta 27042 aberta.
 - **Com root**: Autoexec, Workspace, pastas de executor e bibliotecas na pasta privada `/data/data/com.roblox.client`, Roblox no escopo do LSPosed e root escondido do Roblox (DenyList do Magisk, KernelSU, APatch).
 
+### Verificação com VirusTotal e IA
+
+Com autorização própria, os achados suspeitos passam por uma verificação na nuvem. O celular calcula o SHA-256 dos arquivos ligados aos achados e envia ao relay da staff só os hashes e metadados técnicos (pacote, bibliotecas, certificado, marcadores, nome do arquivo). Nenhum arquivo do jogador é enviado. O relay consulta o [VirusTotal](https://docs.virustotal.com/reference/file-info) com a chave da staff e pede à IA uma avaliação de cada achado, junto de um dossiê técnico do APK do Roblox instalado.
+
+| Situação | Efeito |
+|---|---|
+| IA confirma (≥ 80%) um achado PROVÁVEL, ou um INDÍCIO com ≥ 3 detecções | CONFIRMADO |
+| ≥ 5 detecções no VirusTotal com rótulo de cheat (Roblox, exploit, HackTool, Riskware...) | PROVÁVEL → CONFIRMADO, INDÍCIO → PROVÁVEL |
+| IA confirma (≥ 80%) um INDÍCIO sem detecções | PROVÁVEL |
+| IA aponta falso positivo (≥ 80%) sem detecções | achado fraco (nome, pasta) vira INDÍCIO sem peso |
+| IA aponta falso positivo em evidência de conteúdo (assinatura, biblioteca injetada, memória, hook) | só observação; o nível não muda |
+
+Hash não catalogado no VirusTotal é neutro: executores novos raramente estão lá. Configure no Worker `VIRUSTOTAL_API_KEY` (e `OPENAI_API_KEY` para a IA) com `npx wrangler secret put`. O plano gratuito do VirusTotal permite 4 consultas por minuto e 500 por dia e não é destinado a uso comercial; o relay respeita esses limites e guarda resultados por 24 h.
+
 O [Shizuku](https://github.com/RikkaApps/Shizuku) substitui o pareamento por depuração sem fio. Com o `rish` exportado para o Termux e autorizado, o scanner usa o mesmo shell do ADB.
 
 M9 mostra o **tempo ligado** e a indicação de **reinício ou desligamento** abaixo do modelo do aparelho no Discord e no TXT. Se o Android expuser apenas uma inicialização do sistema, o tipo fica indeterminado. O histórico opcional cobre os registros disponíveis das últimas 24 h. Consulte [fontes adicionais e ferramentas](docs/FORENSICA_ANDROID.md) para interpretar as limitações e os campos do JSON.

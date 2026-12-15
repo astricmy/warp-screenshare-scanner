@@ -30,6 +30,17 @@ npx wrangler deploy
 
 O modelo padrão é `gpt-6.2-astra`; a staff pode configurar `OPENAI_MODEL` como variável do Worker para escolher outro modelo disponível. A rota autenticada `/analysis` aceita somente veredito agregado, pontuação, cobertura, estado de módulos e totais por nível. Ela não recebe nomes, IDs, caminhos, conteúdo de arquivos, logs, capturas ou dados de perfil. A chamada usa Responses API com `store: false`, sem ferramentas e com limite de cinco análises por código de sessão por minuto. A resposta aparece como comentário informativo, sem alterar a pontuação ou o veredito. A análise só ocorre depois de consentimento explícito no aparelho e pode gerar cobrança da API.
 
+## Verificação com VirusTotal e IA (opcional)
+
+A rota autenticada `/verify` recebe até 24 achados suspeitos e até 8 hashes SHA-256, com metadados técnicos (pacote, bibliotecas, certificado, marcadores, nome do arquivo) e um dossiê do APK do Roblox instalado. Arquivos nunca são enviados. Para cada hash o relay consulta `GET /api/v3/files/{hash}` do VirusTotal e devolve só contagens de detecção, rótulo de ameaça, nomes e até 8 detecções. Os resultados ficam no Durable Object `VerdictCache` por 24 h (6 h para hash não catalogado), e as cotas globais respeitam o plano gratuito (4 por minuto, 480 por dia). Depois, a IA avalia cada achado com saída estruturada (`cheat_confirmado`, `suspeito`, `falso_positivo`, `inconclusivo`, confiança 0–100 e motivo). As regras que aplicam essa avaliação ficam no scanner.
+
+```sh
+npx wrangler secret put VIRUSTOTAL_API_KEY
+npx wrangler deploy
+```
+
+Sem `VIRUSTOTAL_API_KEY`, os hashes voltam como `nao_configurado`; sem `OPENAI_API_KEY`, só o VirusTotal é consultado. O plano gratuito do VirusTotal não é destinado a uso comercial.
+
 `store: false` impede salvar a resposta como objeto recuperável da API; não significa retenção zero para todas as contas. Consulte as configurações de retenção e privacidade da organização OpenAI antes de habilitar o recurso.
 
 Configure a origem HTTPS retornada pelo deploy no scanner como `WARP_RELAY_URL` (por exemplo `https://warp-screenshare-relay.<sua-conta>.workers.dev`), **sem** `/report`: o cliente acrescenta essa rota. Nenhum webhook precisa ir ao aparelho do jogador. Rotacione `SESSION_SECRET` periodicamente (os tokens anteriores deixam de funcionar) e troque o webhook se suspeitar de exposição. Os nomes de sessão devem ser novos a cada verificação.

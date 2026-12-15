@@ -7,7 +7,8 @@ export class Quota {
   constructor(ctx) { this.ctx = ctx; }
   async fetch(request) {
     const { limit, seconds } = await request.json();
-    if (![5, 10, 30].includes(limit) || seconds !== 60) return reply(400, "Limite inválido.");
+    const valid = ([4, 5, 10, 30].includes(limit) && seconds === 60) || (limit === 480 && seconds === 86400);
+    if (!valid) return reply(400, "Limite inválido.");
     const now = Date.now();
     const accepted = await this.ctx.storage.transaction(async tx => {
       let state = await tx.get("quota");
@@ -27,6 +28,33 @@ export class Quota {
       if (state && state.until > Date.now()) await this.ctx.storage.setAlarm(state.until + 1000);
       else await this.ctx.storage.deleteAll();
     });
+  }
+}
+
+// Cache dos resultados do VirusTotal por hash (economiza a cota gratuita).
+export class VerdictCache {
+  constructor(ctx) { this.ctx = ctx; }
+  async fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (path === "/get") {
+      const entry = await this.ctx.storage.get("verdict");
+      if (!entry || entry.until <= Date.now()) return reply(404, "Sem cache.");
+      return reply(200, "Cache.", { value: entry.value });
+    }
+    if (path === "/put" && request.method === "POST") {
+      const { value, seconds } = await request.json();
+      if (!value || typeof value !== "object" || ![6 * 3600, 24 * 3600].includes(seconds)) return reply(400, "Cache inválido.");
+      const until = Date.now() + seconds * 1000;
+      await this.ctx.storage.put("verdict", { value, until });
+      await this.ctx.storage.setAlarm(until + 1000);
+      return reply(200, "Guardado.");
+    }
+    return reply(404, "Rota inexistente.");
+  }
+  async alarm() {
+    const entry = await this.ctx.storage.get("verdict");
+    if (entry && entry.until > Date.now()) await this.ctx.storage.setAlarm(entry.until + 1000);
+    else await this.ctx.storage.deleteAll();
   }
 }
 

@@ -36,7 +36,7 @@ export function validateAnalysis(value) {
   return { verdict: value.verdict, score: value.score, partial_coverage: value.partial_coverage, modules, finding_counts };
 }
 
-async function boundedText(response, limit = 32768) {
+export async function boundedText(response, limit = 32768) {
   if (!response.body) return "";
   const reader = response.body.getReader();
   const chunks = [];
@@ -56,7 +56,7 @@ async function boundedText(response, limit = 32768) {
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
-function extractStructuredText(data) {
+export function extractStructuredText(data) {
   for (const item of data?.output || []) {
     if (item?.type !== "message" || !Array.isArray(item.content)) continue;
     const part = item.content.find(content => content?.type === "output_text" && typeof content.text === "string");
@@ -65,7 +65,7 @@ function extractStructuredText(data) {
   return "";
 }
 
-function safeText(value, max = 220) {
+export function safeText(value, max = 220) {
   if (typeof value !== "string") return "";
   return value.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").replace(/\s+/g, " ")
     .replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[link removido]")
