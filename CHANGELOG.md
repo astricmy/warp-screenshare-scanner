@@ -1,6 +1,6 @@
 # Histórico
 
-## 0.5.0 — Sistema profundo por ADB e root (não publicada)
+## 0.5.0 — Sistema profundo por ADB e root
 
 - Novo M13, com autorização própria: anatomia do APK instalado do Roblox (bibliotecas de injeção e hook, removedores de assinatura, LSPatch/Xposed/Frida no DEX, permissões extras, bibliotecas extraídas que não vieram do APK).
 - Falhas do DropBox e tombstones: bibliotecas estranhas no mapa de memória do Roblox.
