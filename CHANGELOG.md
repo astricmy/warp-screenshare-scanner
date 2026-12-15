@@ -1,6 +1,6 @@
 # Histórico
 
-## 0.6.0 — Verificação dos achados com VirusTotal e IA (não publicada)
+## 0.6.0 — Verificação dos achados com VirusTotal e IA
 
 - Com autorização própria, os achados suspeitos são verificados na nuvem: o celular calcula o SHA-256 dos arquivos (APK instalado, APKs, `.so`, scripts, binários de `/data/local/tmp`) e envia só hashes e metadados técnicos. Nenhum arquivo sai do aparelho.
 - O relay consulta o VirusTotal com a chave da staff (cache de 24 h e limite do plano gratuito) e pede à IA uma avaliação de cada achado com um dossiê técnico do APK do Roblox.
