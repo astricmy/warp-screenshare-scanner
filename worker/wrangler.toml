@@ -2,6 +2,8 @@ name = "warp-screenshare-relay"
 main = "src/index.js"
 compatibility_date = "2026-10-29"
 workers_dev = true
+# O canal da equipe é definido no ambiente de produção.
+keep_vars = true
 
 # Segredos são cadastrados com `wrangler secret put`, nunca neste arquivo.
 [[durable_objects.bindings]]

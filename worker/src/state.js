@@ -1,5 +1,6 @@
 import { reply, digest, canonical, webhookURL } from "./security.js";
 import { decodePNG } from "./evidence.js";
+import { boundedText } from "./analysis.js";
 
 // API fetch de Durable Objects: classes tradicionais permitem testes sem
 // importar cloudflare:workers. O namespace é privado ao Worker.
@@ -61,6 +62,26 @@ export class VerdictCache {
 import { organizePayload } from "./layout.js";
 export { organizePayload };
 
+export async function checkChannel(env) {
+  const destination = new URL(webhookURL(env.DISCORD_WEBHOOK_URL));
+  destination.search = "";
+  if (!/^\d{10,22}$/.test(env.DISCORD_CHANNEL_ID)) return reply(503, "Canal da equipe não configurado.");
+  try {
+    const meta = await fetch(destination.toString(), { redirect: "manual", signal: AbortSignal.timeout(4500) });
+    if (!meta.ok) {
+      await meta.body?.cancel();
+      if (meta.status === 429) return reply(429, "Discord ocupado.", { retry_after: 5 });
+      return reply(502, "Discord não validou a webhook. HTTP " + meta.status + ". Nada enviado.");
+    }
+    const info = JSON.parse(await boundedText(meta));
+    if (info.id !== destination.pathname.split("/").at(-2) || info.channel_id !== env.DISCORD_CHANNEL_ID)
+      return reply(502, "A webhook aponta para outro canal. Nada enviado.");
+    return reply(200, "Canal da equipe confirmado pelo Discord.");
+  } catch {
+    return reply(502, "Não foi possível conferir o canal do Discord. Nada enviado.");
+  }
+}
+
 export class Delivery {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
   async fetch(request) {
@@ -71,7 +92,7 @@ export class Delivery {
       const record = await tx.get("delivery");
       if (record) {
         if (record.id !== report.scan_id || record.fingerprint !== fingerprint) return "conflict";
-        if (record.state === "sent") return "sent";
+        if (record.state === "sent") return record.messageId ? record : "unknown";
         if (record.state === "unknown" || (record.state === "sending" && now - record.started > 30000)) return "unknown";
         if (record.state === "sending") return "busy";
       }
@@ -79,7 +100,7 @@ export class Delivery {
       await this.ctx.storage.setAlarm(Math.max(expires * 1000 + 600000, now + 600000));
       return "send";
     });
-    if (status === "sent") return reply(200, "Relatório já recebido.", { duplicate: true });
+    if (status?.state === "sent") return reply(200, "Relatório já recebido.", { duplicate: true, message_id: status.messageId });
     if (status === "conflict") return reply(409, "A sessão já está vinculada a outro relatório.");
     if (status === "busy") return reply(409, "Envio em andamento. Aguarde e repita o mesmo relatório.", { retry_after: 5 });
     if (status === "unknown") return reply(409, "Entrega incerta: confira o canal da staff antes de gerar outra sessão.", { uncertain: true });
@@ -93,22 +114,38 @@ export class Delivery {
       const content = file.content_type === "image/png" ? decodePNG(file.content) : file.content;
       form.append(`files[${i}]`, new Blob([content], { type: file.content_type }), file.filename);
     });
+    const destination = new URL(webhookURL(this.env.DISCORD_WEBHOOK_URL));
+    const webhookId = destination.pathname.split("/").at(-2);
+    const expected = this.env.DISCORD_CHANNEL_ID;
+    if (expected !== undefined) {
+      const check = await checkChannel(this.env);
+      if (!check.ok) {
+        await this.setState("retry");
+        return check;
+      }
+    }
     let response;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      response = await fetch(webhookURL(this.env.DISCORD_WEBHOOK_URL), { method: "POST", body: form, redirect: "manual", signal: controller.signal });
+      response = await fetch(destination.toString(), { method: "POST", body: form, redirect: "manual", signal: controller.signal });
+      if (response.ok) {
+        const receipt = JSON.parse(await boundedText(response, 131072));
+        if (typeof receipt.id !== "string" || !/^\d{10,22}$/.test(receipt.id) ||
+            !/^\d{10,22}$/.test(receipt.channel_id) || receipt.webhook_id !== webhookId ||
+            (expected !== undefined && receipt.channel_id !== expected) ||
+            !Array.isArray(receipt.attachments) ||
+            !report.attachments.slice(0, 2).every(f => receipt.attachments.some(a => a.filename === f.filename))) {
+          throw new Error("Recibo incompleto");
+        }
+        await this.setState("sent", receipt.id);
+        return reply(200, "Relatório entregue.", { message_id: receipt.id });
+      }
     } catch {
       await this.setState("unknown");
       return reply(502, "Entrega incerta: confira o canal da staff.", { uncertain: true });
     } finally {
       clearTimeout(timer);
-    }
-    if (response.ok) {
-      // Não repassar nem registrar a resposta Discord (contém dados do webhook).
-      await response.body?.cancel();
-      await this.setState("sent");
-      return reply(200, "Relatório entregue.");
     }
     if (response.status === 429) {
       let seconds = Number(response.headers.get("Retry-After"));
@@ -133,10 +170,14 @@ export class Delivery {
     await this.setState(response.status >= 500 ? "unknown" : "retry");
     return reply(502, response.status >= 500 ? "Entrega incerta: confira o canal da staff." : "Discord recusou o envio. Verifique a configuração do relay.", { uncertain: response.status >= 500 });
   }
-  async setState(state) {
+  async setState(state, messageId) {
     await this.ctx.storage.transaction(async tx => {
       const record = await tx.get("delivery");
-      if (record) { record.state = state; await tx.put("delivery", record); }
+      if (record) {
+        record.state = state;
+        if (messageId) record.messageId = messageId;
+        await tx.put("delivery", record);
+      }
     });
   }
   async alarm() {

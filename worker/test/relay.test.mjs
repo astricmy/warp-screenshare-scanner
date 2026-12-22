@@ -13,6 +13,12 @@ const code = "WARP-TESTE";
 const id = "12345678-1234-4123-8123-123456789abc";
 const claims = () => ({ v: 1, code, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 900, nonce: id });
 const webhook = () => "https://discord.com/api/" + "webhooks/" + "123456789012345678/" + "X".repeat(30);
+const channel = "222222222222222222";
+const hookId = "123456789012345678";
+function receipt(data = report(), extra = {}) {
+  return Response.json({ id: "333333333333333333", channel_id: channel, webhook_id: hookId,
+    attachments: data.attachments.map(({ filename }) => ({ filename })), ...extra });
+}
 function report() {
   return {
     scan_id: id, session_code: code,
@@ -128,7 +134,7 @@ test("quota atômica limita chamadas concorrentes", async () => {
   assert.equal(responses.filter(r => r.status === 200).length, 10);
 });
 test("entrega repetida do mesmo scan é idempotente", async t => {
-  let calls = 0; t.mock.method(globalThis, "fetch", async (_url, init) => { calls++; assert.equal(init.redirect, "manual"); const payload = JSON.parse(init.body.get("payload_json")); assert.deepEqual(payload.allowed_mentions, { parse: [] }); return new Response("{}", { status: 200 }); });
+  let calls = 0; t.mock.method(globalThis, "fetch", async (_url, init) => { calls++; assert.equal(init.redirect, "manual"); const payload = JSON.parse(init.body.get("payload_json")); assert.deepEqual(payload.allowed_mentions, { parse: [] }); return receipt(); });
   const d = new Delivery(context(), environment()); const data = report();
   assert.equal((await d.fetch(deliveryRequest(data))).status, 200);
   const second = await d.fetch(deliveryRequest(data)); assert.equal(second.status, 200); assert.equal((await second.json()).duplicate, true); assert.equal(calls, 1);
@@ -137,7 +143,7 @@ test("entrega repetida do mesmo scan é idempotente", async t => {
 });
 test("corrida de entregas não duplica postagem", async t => {
   let calls = 0, release;
-  t.mock.method(globalThis, "fetch", () => { calls++; return new Promise(resolve => { release = () => resolve(new Response("{}")); }); });
+  t.mock.method(globalThis, "fetch", () => { calls++; return new Promise(resolve => { release = () => resolve(receipt()); }); });
   const d = new Delivery(context(), environment()); const data = report();
   const first = d.fetch(deliveryRequest(data));
   while (!release) await new Promise(resolve => setImmediate(resolve));
@@ -146,7 +152,7 @@ test("corrida de entregas não duplica postagem", async t => {
 });
 test("429 permite nova tentativa e respeita retry_after", async t => {
   let calls = 0;
-  t.mock.method(globalThis, "fetch", async () => ++calls === 1 ? new Response(JSON.stringify({ retry_after: 2.5 }), { status: 429 }) : new Response("{}"));
+  t.mock.method(globalThis, "fetch", async () => ++calls === 1 ? new Response(JSON.stringify({ retry_after: 2.5 }), { status: 429 }) : receipt());
   const d = new Delivery(context(), environment()); const data = report();
   const first = await d.fetch(deliveryRequest(data)); assert.equal(first.status, 429); assert.equal((await first.json()).retry_after, 2.5);
   assert.equal((await d.fetch(deliveryRequest(data))).status, 200);
@@ -165,12 +171,12 @@ test("alarmes removem metadados expirados", async () => {
   const qctx = context(), q = new Quota(qctx); await qctx.storage.put("quota", { until: 1 }); await q.alarm(); assert.equal(qctx.storage.data.size, 0);
 });
 test("Worker integra autenticação, limites e envio", async t => {
-  let calls = 0; t.mock.method(globalThis, "fetch", async () => { calls++; return new Response("{}"); });
+  let calls = 0; t.mock.method(globalThis, "fetch", async () => { calls++; return receipt(); });
   const env = environment(); const r = await worker.fetch(await request(), env);
   assert.equal(r.status, 200); assert.equal(calls, 1);
 });
 test("Worker recusa HTTP e token inválido antes do envio", async t => {
-  let calls = 0; t.mock.method(globalThis, "fetch", async () => { calls++; return new Response("{}"); });
+  let calls = 0; t.mock.method(globalThis, "fetch", async () => { calls++; return receipt(); });
   assert.equal((await worker.fetch(new Request("http://relay.invalid/report"), environment())).status, 400);
   assert.equal((await worker.fetch(await request(report(), { headers: { Authorization: "Bearer invalid" } }), environment())).status, 401);
   assert.equal(calls, 0);
@@ -266,7 +272,7 @@ test("envelope do formatador Python com perfil e avatar sintéticos chega intact
     assert.equal(file.name, "avatar.png");
     assert.deepEqual(Buffer.from(await file.arrayBuffer()), Buffer.from(fixture.attachments[2].content, "base64"));
     received = true;
-    return new Response("{}");
+    return receipt(fixture);
   });
   const response = await worker.fetch(await request(fixture, { headers: { "X-Warp-Evidence": "png" } }), environment());
   assert.equal(response.status, 200);
@@ -297,7 +303,7 @@ test("PNG revisado é encaminhado ao Discord como os mesmos bytes binários", as
     assert.equal(file.type, "image/png");
     assert.equal(file.name, data.attachments[2].filename);
     assert.deepEqual(Buffer.from(await file.arrayBuffer()), expected);
-    return new Response("{}");
+    return receipt();
   });
   const env = environment();
   const options = { headers: { "X-Warp-Evidence": "png" } };
@@ -306,7 +312,7 @@ test("PNG revisado é encaminhado ao Discord como os mesmos bytes binários", as
   assert.equal(calls, 1);
 });
 test("imagem divergente, não revisada ou de scan sintético não é enviada", async t => {
-  let calls = 0; t.mock.method(globalThis, "fetch", async () => { calls++; return new Response("{}"); });
+  let calls = 0; t.mock.method(globalThis, "fetch", async () => { calls++; return receipt(); });
   for (const change of [
     (r, m) => { m.capture.sha256 = "0".repeat(64); },
     (r, m) => { m.capture.width = 70000; },
@@ -362,7 +368,7 @@ test("avatar e captura coexistem com JSON/TXT e thumbnail local em multipart", a
     assert.equal(file.type, "image/png");
     assert.deepEqual(Buffer.from(await file.arrayBuffer()), Buffer.from(reviewedReport().attachments[2].content, "base64"));
     calls++;
-    return new Response("{}");
+    return receipt();
   });
   for (const data of [withAvatar(), withAvatar(reviewedReport())]) {
     assert.equal((await worker.fetch(await request(data, { headers: { "X-Warp-Evidence": "png" } }), environment())).status, 200);
@@ -426,6 +432,65 @@ test("convite permite somente sessões para relatórios, sem acesso às assinatu
   const auth = "Bearer " + token;
   const denied = await worker.fetch(new Request("https://relay.invalid/signatures",{headers:{...headers,Authorization:auth}}),env);
   assert.equal(denied.status,401);
-  env.DELIVERIES = {idFromName:n=>n,get:()=>({fetch:()=>new Response("ok")})};
+  env.DELIVERIES = {idFromName:n=>n,get:()=>({fetch:()=>Response.json({ok:true,message_id:"333333333333333333"})})};
   assert.equal((await worker.fetch(await request(report(),{headers:{Authorization:auth}}),env)).status,200);
+});
+
+test("Worker recusa confirmação antiga sem recibo", async () => {
+  const env = environment();
+  env.DELIVERIES = {idFromName:n=>n,get:()=>({fetch:()=>Response.json({ok:true})})};
+  const r = await worker.fetch(await request(), env);
+  assert.equal(r.status,502);
+  assert.equal((await r.json()).uncertain,true);
+});
+test("diagnóstico autenticado apenas consulta o destino, sem expor dados", async t => {
+  const env = environment();
+  env.DISCORD_CHANNEL_ID = channel;
+  const mock = t.mock.method(globalThis,"fetch",async () => Response.json({id:hookId, channel_id:channel, token:"private"}));
+  const headers = (await request()).headers;
+  const check = () => worker.fetch(new Request("https://relay.invalid/delivery-status",{method:"POST",headers}),env);
+  const r = await check();
+  assert.equal(r.status,200);
+  assert.doesNotMatch(await r.text(), /private|2222222222/);
+  headers.delete("Authorization");
+  assert.equal((await check()).status,401);
+  assert.equal(mock.mock.callCount(),1);
+  assert.equal(mock.mock.calls[0].arguments[1].body,undefined);
+});
+test("canal incorreto interrompe o envio antes do POST", async t => {
+  const mock = t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(init.body, undefined);
+    return Response.json({ id: hookId, channel_id: "999999999999999999" });
+  });
+  const d = new Delivery(context(), { ...environment(), DISCORD_CHANNEL_ID: channel });
+  const r = await d.fetch(deliveryRequest(report()));
+  assert.equal(r.status, 502);
+  assert.match(await r.text(), /outro canal/);
+  assert.equal(mock.mock.callCount(), 1);
+});
+test("canal e comprovante validados sem reenviar na repetição", async t => {
+  const mock = t.mock.method(globalThis, "fetch", async (url, init) =>
+    init.method === "POST" ? receipt() : Response.json({ id: hookId, channel_id: channel }));
+  const d = new Delivery(context(), { ...environment(), DISCORD_CHANNEL_ID: channel });
+  const data = report();
+  for (let i=0;i<2;i++) {
+    const res = await d.fetch(deliveryRequest(data));
+    assert.equal((await res.json()).message_id, "333333333333333333");
+  }
+  assert.equal(mock.mock.callCount(), 2);
+});
+test("resposta vazia, canal divergente e anexos ausentes não confirmam entrega", async t => {
+  let result;
+  const mock = t.mock.method(globalThis, "fetch", async (url, init) =>
+    init.method === "POST" ? result : Response.json({ id: hookId, channel_id: channel }));
+  for (result of [new Response(null, {status:204}), Response.json({}), receipt(report(), {attachments:[]}),
+      receipt(report(), {channel_id:"999999999999999999"}), receipt(report(), {webhook_id:"999999999999999999"})]) {
+    const d = new Delivery(context(), { ...environment(), DISCORD_CHANNEL_ID: channel });
+    const data = report();
+    const r = await d.fetch(deliveryRequest(data));
+    assert.equal(r.status, 502);
+    assert.equal((await r.json()).uncertain, true);
+    assert.equal((await d.fetch(deliveryRequest(data))).status, 409);
+  }
+  assert.equal(mock.mock.callCount(), 10);
 });

@@ -3,13 +3,14 @@ export { Quota, Delivery, VerdictCache } from "./state.js";
 import { MAX_WIRE_BYTES, verifyEvidence } from "./evidence.js";
 import { analyze } from "./analysis.js";
 import { verify } from "./verify.js";
+import { checkChannel } from "./state.js";
 
 export default {
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
       if (url.protocol !== "https:") return reply(400, "HTTPS obrigatório.");
-      if (!["/report", "/analysis", "/verify", "/signatures", "/session"].includes(url.pathname) || url.search) return reply(404, "Rota inexistente.");
+      if (!["/report", "/analysis", "/verify", "/signatures", "/session", "/delivery-status"].includes(url.pathname) || url.search) return reply(404, "Rota inexistente.");
       const signatureRequest = url.pathname === "/signatures";
       if (request.method !== (signatureRequest ? "GET" : "POST")) return reply(405, signatureRequest ? "Use GET." : "Use POST.");
       // Verificar configuração antes de abrir contadores persistentes.
@@ -38,13 +39,14 @@ export default {
         const key = await opaqueKey(env.SESSION_SECRET, "warp:report-signing:v1");
         return reply(200, "Sessão pronta.", { token: "auto." + await createToken(key, claims) });
       }
-      const automatic = !signatureRequest && auth.startsWith("Bearer auto.");
+      const automatic = !signatureRequest && url.pathname !== "/delivery-status" && auth.startsWith("Bearer auto.");
       const signingKey = automatic ? await opaqueKey(env.SESSION_SECRET, "warp:report-signing:v1") : env.SESSION_SECRET;
       const claims = await verifyToken(signingKey, automatic ? auth.replace("Bearer auto.", "Bearer ") : auth);
       const codeKey = await opaqueKey(env.SESSION_SECRET, `${automatic ? "auto" : "code"}:${claims.code}`);
       const codeQuota = env.QUOTAS.get(env.QUOTAS.idFromName(`code:${codeKey}`));
       if (!(await codeQuota.fetch("https://internal/consume", { method: "POST", body: JSON.stringify({ limit: 10, seconds: 60 }) })).ok) return reply(429, "Limite da sessão atingido.", { retry_after: 60 });
       if (signatureRequest) return await sensitiveSignatures(env);
+      if (url.pathname === "/delivery-status") return await checkChannel(env);
       if (url.pathname === "/analysis") {
         const aiQuota = env.QUOTAS.get(env.QUOTAS.idFromName(`ai:${codeKey}`));
         if (!(await aiQuota.fetch("https://internal/consume", { method: "POST", body: JSON.stringify({ limit: 5, seconds: 60 }) })).ok) return reply(429, "Limite de análise atingido.", { retry_after: 60 });
@@ -71,7 +73,12 @@ export default {
         catch { return reply(400, "Imagem inválida ou divergente da prévia confirmada."); }
       }
       const delivery = env.DELIVERIES.get(env.DELIVERIES.idFromName(codeKey));
-      return await delivery.fetch("https://internal/deliver", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report, expires: claims.exp }) });
+      const result = await delivery.fetch("https://internal/deliver", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report, expires: claims.exp }) });
+      if (!result.ok) return result;
+      const receipt = await result.json().catch(() => null);
+      if (receipt?.ok !== true || typeof receipt.message_id !== "string" || !/^\d{10,22}$/.test(receipt.message_id))
+        return reply(502, "Entrega sem recibo. Confira o canal da equipe.", { uncertain: true });
+      return reply(200, receipt.duplicate ? "Relatório já recebido." : "Relatório entregue.", { message_id: receipt.message_id, duplicate: Boolean(receipt.duplicate) });
     } catch (error) {
       // Não serializar exceções: erros de fetch podem conter a URL do webhook.
       if (error instanceof PublicError) return reply(error.status, error.message);

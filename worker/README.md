@@ -2,6 +2,12 @@
 
 Worker Cloudflare que recebe um relatório já minimizado, autentica a sessão e o encaminha ao webhook Discord. O endereço real do webhook fica apenas no segredo `DISCORD_WEBHOOK_URL` do Worker. O código público `WARP-...`, colocado no perfil Roblox, **não é** a credencial de envio. O token privado assinado é inserido no scanner e nunca deve ser colocado na descrição do perfil.
 
+## Confirmação de entrega
+
+Configure `DISCORD_CHANNEL_ID` no ambiente do Worker com o ID do canal da equipe. Com essa variável definida, o Worker confere o canal no Discord antes de transmitir anexos. A rota `POST /delivery-status` permite à equipe fazer a mesma conferência com um token manual válido, sem postar mensagem. A resposta não contém o endereço da webhook.
+
+O envio exige um recibo do Discord com ID da mensagem, webhook correspondente e os dois anexos TXT e JSON. O Worker guarda o ID junto aos metadados temporários da entrega para reconhecer repetições. Se o recibo for inconclusivo, confira o canal antes de repetir. A confirmação indica a criação da mensagem e não acompanha exclusões posteriores.
+
 ## Preparar e publicar pela staff
 
 Requer Node.js 22 ou mais recente, uma conta Cloudflare e Wrangler. A hospedagem não é criada automaticamente pelo scanner. Confira as condições e limites da conta Cloudflare antes do deploy.
