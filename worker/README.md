@@ -2,6 +2,12 @@
 
 Worker Cloudflare que recebe um relatório já minimizado, autentica a sessão e o encaminha ao webhook Discord. O endereço real do webhook fica apenas no segredo `DISCORD_WEBHOOK_URL` do Worker. A verificação local dispensa credenciais. Quando há um convite salvo no aparelho, o scanner gera o identificador da sessão e pede ao Worker a autorização de envio após a confirmação do jogador. Nunca coloque credenciais na descrição do perfil.
 
+## Gerador móvel
+
+A página `/staff` só emite comandos com o link privado completo. O fragmento após # é uma chave aleatória de 32 bytes em base64url sem preenchimento. Configure `STAFF_LINK_HASH` como o SHA-256 do texto desse fragmento, também em base64url sem preenchimento. A página envia a chave no cabeçalho de autorização apenas para a própria origem. Não registre cabeçalhos no Worker. Distribua o link somente à equipe. Remova ou substitua o hash para revogar o link, inclusive quando alguém sair da equipe. Os comandos já emitidos continuam válidos até o fim dos 45 minutos.
+
+Toque em **Copiar comando** e compartilhe a linha em particular. **Copiar novamente** repete a mesma linha. **Próximo jogador** gera uma nova autorização. O limite do gerador é de dez emissões por minuto. O jogador não recebe o link de emissão. Cada linha permite uma entrega no Discord e as consultas consentidas, sem acesso às assinaturas privadas ou à configuração do canal. O jogador pode rejeitar o envio e manter o relatório local.
+
 ## Confirmação de entrega
 
 Configure `DISCORD_CHANNEL_ID` no ambiente do Worker com o ID do canal da equipe. Com essa variável definida, o Worker confere o canal no Discord antes de transmitir anexos. A rota `POST /delivery-status` permite à equipe fazer a mesma conferência com um token manual válido, sem postar mensagem. A resposta não contém o endereço da webhook.

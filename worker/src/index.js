@@ -4,13 +4,15 @@ import { MAX_WIRE_BYTES, verifyEvidence } from "./evidence.js";
 import { analyze } from "./analysis.js";
 import { verify } from "./verify.js";
 import { checkChannel } from "./state.js";
+import { staffPage, issueCommand } from "./staff.js";
 
 export default {
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
       if (url.protocol !== "https:") return reply(400, "HTTPS obrigatório.");
-      if (!["/report", "/analysis", "/verify", "/signatures", "/session", "/delivery-status"].includes(url.pathname) || url.search) return reply(404, "Rota inexistente.");
+      if (url.pathname === "/staff" && !url.search && request.method === "GET") return staffPage();
+      if (!["/report", "/analysis", "/verify", "/signatures", "/session", "/delivery-status", "/staff/command"].includes(url.pathname) || url.search) return reply(404, "Rota inexistente.");
       const signatureRequest = url.pathname === "/signatures";
       if (request.method !== (signatureRequest ? "GET" : "POST")) return reply(405, signatureRequest ? "Use GET." : "Use POST.");
       // Verificar configuração antes de abrir contadores persistentes.
@@ -22,6 +24,7 @@ export default {
       const allowed = await quota.fetch("https://internal/consume", { method: "POST", body: JSON.stringify({ limit: 30, seconds: 60 }) });
       if (!allowed.ok) return reply(429, "Aguarde antes de tentar novamente.", { retry_after: 60 });
       const auth = request.headers.get("Authorization") || "";
+      if (url.pathname === "/staff/command") return await issueCommand(request, env);
       if (url.pathname === "/session") {
         const invite = await opaqueKey(env.SESSION_SECRET, "warp:report-invite:v1");
         // Compara HMACs de comprimento fixo sem expor o convite.

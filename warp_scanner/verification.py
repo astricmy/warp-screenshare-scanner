@@ -222,16 +222,17 @@ def apply(chosen, response, weights):
 
 def verify(ctx, modules, session_code):
     unavailable = {"status": "NÃO VERIFICADO", "alteracoes": []}
-    from .discord import cloud_token, saved_invite
-    invite = saved_invite()
-    if not invite or not isinstance(session_code, str) or not re.fullmatch(r"WARP-[A-Z0-9]{4,24}", session_code):
+    from .discord import cloud_token, saved_invite, temporary_token
+    token = temporary_token(session_code)
+    invite = "" if token else saved_invite()
+    if not (token or invite) or not isinstance(session_code, str) or not re.fullmatch(r"WARP-[A-Z0-9]{4,24}", session_code):
         unavailable["motivo"] = "Convite da staff ou sessão da nuvem não configurado."
         return unavailable
     chosen = select(modules, ctx.storage, time.monotonic() + 25)
     if not chosen:
         return {"status": "OK", "achados_verificados": 0, "alteracoes": [], "motivo": "Nenhum achado suspeito para verificar."}
     try:
-        token = cloud_token(invite, session_code)
+        token = token or cloud_token(invite, session_code)
         url = os.environ.get("WARP_RELAY_URL", config.RELAY_URL).rstrip("/") + "/verify"
         body = json.dumps(payload(chosen, modules), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         raw = request(url, body, {"Content-Type": "application/json", "Authorization": "Bearer " + token},

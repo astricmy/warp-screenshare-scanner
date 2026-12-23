@@ -7,8 +7,33 @@ import time
 from urllib.error import HTTPError
 from urllib.parse import urlsplit, urlunsplit
 import uuid
+from contextvars import ContextVar
 import config
 from .net import request
+
+
+# Só existe durante a execução atual. Nunca repassar a processos filhos.
+_temporary = ContextVar("warp_temporary", default=None)
+
+
+def temporary_token(code):
+    entry = _temporary.get()
+    if (entry and entry[0] == code and
+            os.environ.get("WARP_RELAY_URL", config.RELAY_URL).rstrip("/") == config.RELAY_URL):
+        return entry[1]
+    return ""
+
+
+def with_temporary_session(code, value, run):
+    if not code or not value.startswith("auto.") or not value.isascii() or not value.isprintable() or len(value) > 1024:
+        raise ValueError("Comando temporário inválido")
+    marker = _temporary.set((code, value))
+    try:
+        if not temporary_token(code):
+            raise ValueError("Destino de envio divergente")
+        return run()
+    finally:
+        _temporary.reset(marker)
 
 
 def saved_invite():

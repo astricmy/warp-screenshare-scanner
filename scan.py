@@ -16,6 +16,7 @@ from warp_scanner.safety import iter_allowed_files
 from warp_scanner.integrity import collect_integrity, load_signatures
 from warp_scanner.report import build, render_text, envelope
 from warp_scanner.discord import send, saved_invite, cloud_token
+from warp_scanner.discord import temporary_token, with_temporary_session
 from warp_scanner.locations import add_locations
 from warp_scanner.avatar import fetch_headshot
 
@@ -161,7 +162,7 @@ def can_deliver(report, direct):
     if direct:
         return True
     return bool(report.get("session_code") and os.environ.get("WARP_RELAY_URL", config.RELAY_URL)
-                and (os.environ.get("WARP_SESSION_TOKEN") or saved_invite()))
+                and (temporary_token(report["session_code"]) or os.environ.get("WARP_SESSION_TOKEN") or saved_invite()))
 
 
 def deliver(report, captures, direct):
@@ -169,7 +170,7 @@ def deliver(report, captures, direct):
     if not can_deliver(report, direct):
         print("Envio ao Discord não configurado. Nenhum relatório enviado.")
         return False
-    token = os.environ.get("WARP_SESSION_TOKEN", "") if not direct else ""
+    token = "" if direct else (temporary_token(report["session_code"]) or os.environ.get("WARP_SESSION_TOKEN", ""))
     if not direct and not token:
         invite = saved_invite()
         if not invite:
@@ -231,6 +232,13 @@ def finish_report(report, captures, args):
 
 def main(argv=None):
     args=arguments(argv)
+    once = os.environ.pop("WARP_SCAN_ONCE", "")
+    if once and not (args.test or args.direct or args.dry_run):
+        return with_temporary_session(args.session_code, once, lambda: run_scan(args))
+    return run_scan(args)
+
+
+def run_scan(args):
     ui.PLAIN = args.plain
     if hasattr(sys.stdout,"reconfigure"):
         sys.stdout.reconfigure(errors="replace")
@@ -240,7 +248,7 @@ def main(argv=None):
     if not args.test and os.name!="posix":
         print("Coleta disponível somente no Android/Termux. Use --test neste computador.")
         return 2
-    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","memory_scan","deep_system","frida_probe","ai_analysis","cloud_verification","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen(dry_run=args.dry_run)
+    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","memory_scan","deep_system","frida_probe","ai_analysis","cloud_verification","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen(dry_run=args.dry_run, session_code=args.session_code)
     if consent is None:
         print("Consentimento recusado. Nenhum dado foi coletado.")
         ui.banner(args.plain)

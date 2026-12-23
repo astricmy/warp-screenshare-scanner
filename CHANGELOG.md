@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.6.2 — Instalação em aparelhos novos
+
+- A equipe pode copiar um comando temporário no navegador do celular. Cada comando vale por 45 minutos e permite a entrega de um relatório.
+- O jogador decide as permissões e o envio. A autorização temporária inclui as consultas opcionais de IA e VirusTotal, sem gravar convites no aparelho.
+
 ## 0.6.1 — Verificação local sem código da staff
 
 - O scanner salva TXT e JSON sem solicitar código de sessão ou token no terminal.

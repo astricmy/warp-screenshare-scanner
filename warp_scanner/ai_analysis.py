@@ -6,7 +6,7 @@ import unicodedata
 from urllib.error import HTTPError
 
 import config
-from .discord import cloud_token, saved_invite
+from .discord import cloud_token, saved_invite, temporary_token
 from .net import request
 from .report_privacy import clean_span
 
@@ -57,13 +57,14 @@ def _payload(report, collected_modules=None):
 def analyze(report, collected_modules=None):
     """Usa o token automático da staff, sem prompt por token e sem dados brutos."""
     unavailable = {"status": "NÃO VERIFICADO", "summary": "Análise auxiliar indisponível.", "observations": [], "limitations": [], "next_steps": []}
-    invite = saved_invite()
     code = report.get("session_code")
-    if not invite or not isinstance(code, str) or not re.fullmatch(r"WARP-[A-Z0-9]{4,24}", code):
+    token = temporary_token(code)
+    invite = "" if token else saved_invite()
+    if not (token or invite) or not isinstance(code, str) or not re.fullmatch(r"WARP-[A-Z0-9]{4,24}", code):
         unavailable["reason"] = "Convite da staff ou sessão da nuvem não configurado."
         return unavailable
     try:
-        token = cloud_token(invite, code)
+        token = token or cloud_token(invite, code)
         url = os.environ.get("WARP_RELAY_URL", config.RELAY_URL).rstrip("/") + "/analysis"
         body = json.dumps(_payload(report, collected_modules), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         raw = request(url, body, {"Content-Type": "application/json", "Authorization": "Bearer " + token}, max_bytes=4096, timeout=20)

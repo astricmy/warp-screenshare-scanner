@@ -73,7 +73,7 @@ def yes_no(prompt, *, review_path=None):
     return choice(prompt + suffix, {"s", "sim"}, {"n", "não", "nao"}, review_path=review_path)
 
 
-def consent_screen(*, dry_run=False):
+def consent_screen(*, dry_run=False, session_code=""):
     step(1,"Consentimento")
     print(textwrap.dedent("""\
     WARP  /  Verificação acompanhada
@@ -97,8 +97,8 @@ def consent_screen(*, dry_run=False):
     """))
     if not choice("Digite ACEITO para continuar ou RECUSO para sair: ", {"aceito", "s", "sim"}, {"recuso", "n", "não", "nao"}):
         return None
-    from .discord import saved_invite
-    cloud = not dry_run and bool(saved_invite())
+    from .discord import saved_invite, temporary_token
+    cloud = not dry_run and bool(temporary_token(session_code) or saved_invite())
     return {"clipboard":yes_no("Autoriza uma leitura do clipboard atual?"),
             "files":yes_no("Arquivos • Examinar nomes, datas, hashes, textos, scripts e logs nas pastas autorizadas, incluindo Download e Roblox? A busca por nomes .tas inclui todas as áreas acessíveis, apps, sistema, SD e USB. Caminhos encontrados entram no relatório."),
             "installed_apps":yes_no("Autoriza consultar os nomes dos apps instalados para procurar executores, clones do Roblox e ferramentas de ocultação? Só correspondências entram no relatório."),

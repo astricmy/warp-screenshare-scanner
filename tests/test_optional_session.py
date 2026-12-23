@@ -103,3 +103,48 @@ class OptionalSessionTests(unittest.TestCase):
         self.mock("scan.save_report", return_value=False)
         self.assertEqual(scan.finish_report({}, [], scan.arguments([])), 1)
         self.send.assert_not_called()
+
+    def test_new_phone_without_invite_can_use_cloud_and_share_only_after_consent(self):
+        from warp_scanner.discord import temporary_token
+        from warp_scanner import ai_analysis, verification
+        code = "WARP-ABCDEF"
+        token = "auto.fixture"
+        self.mock("warp_scanner.discord.saved_invite", return_value="")
+        self.mock("warp_scanner.ui.choice", return_value=True)
+        self.mock("warp_scanner.ui.yes_no", return_value=True)
+        self.mock("scan.save_report", return_value=True)
+        self.mock("scan.envelope", return_value={"payload": {}})
+        self.mock("warp_scanner.ai_analysis._payload", return_value={})
+        ai = self.mock("warp_scanner.ai_analysis.request", return_value=b'{}')
+        self.mock("warp_scanner.verification.select", return_value=[{}])
+        self.mock("warp_scanner.verification.payload", return_value={})
+        vt = self.mock("warp_scanner.verification.request", return_value=b'{}')
+
+        def run(args):
+            self.assertNotIn("WARP_SCAN_ONCE", os.environ)
+            self.assertFalse(temporary_token("WARP-OUTRO"))
+            scan.prepare_session(args)
+            self.assertFalse(args.verify_ownership)
+            consent = ui.consent_screen(session_code=code)
+            self.assertTrue(consent["ai_analysis"] and consent["cloud_verification"])
+            report = {"session_code": code, "scan_id": "fixture"}
+            ai_analysis.analyze(report)
+            verification.verify(SimpleNamespace(storage=Path(".")), [], code)
+            for call in (ai, vt):
+                self.assertEqual(call.call_args.args[2]["Authorization"], "Bearer "+token)
+            self.send.assert_not_called()
+            return scan.finish_report(report, [], args)
+
+        self.mock("scan.run_scan", side_effect=run)
+        with patch.dict(os.environ, {"WARP_SCAN_ONCE": token}):
+            self.assertEqual(scan.main(["--adb", "--session-code", code]), 0)
+        self.assertFalse(temporary_token(code))
+        self.send.assert_called_once_with({"payload": {}}, token=token, direct=False)
+        self.cloud.assert_not_called()
+        self.assertNotIn(token, self.stdout.getvalue())
+
+    def test_temporary_authorization_is_never_forwarded_to_another_relay(self):
+        with patch.dict(os.environ, {"WARP_RELAY_URL":"https://other.invalid", "WARP_SCAN_ONCE":"auto.fixture"}):
+            with self.assertRaises(ValueError):
+                scan.main(["--session-code", "WARP-ABCDEF"])
+        self.send.assert_not_called()
