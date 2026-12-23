@@ -1,6 +1,6 @@
 # Relay WARP SCREENSHARE
 
-Worker Cloudflare que recebe um relatório já minimizado, autentica a sessão e o encaminha ao webhook Discord. O endereço real do webhook fica apenas no segredo `DISCORD_WEBHOOK_URL` do Worker. O código público `WARP-...`, colocado no perfil Roblox, **não é** a credencial de envio. O token privado assinado é inserido no scanner e nunca deve ser colocado na descrição do perfil.
+Worker Cloudflare que recebe um relatório já minimizado, autentica a sessão e o encaminha ao webhook Discord. O endereço real do webhook fica apenas no segredo `DISCORD_WEBHOOK_URL` do Worker. A verificação local dispensa credenciais. Quando há um convite salvo no aparelho, o scanner gera o identificador da sessão e pede ao Worker a autorização de envio após a confirmação do jogador. Nunca coloque credenciais na descrição do perfil.
 
 ## Confirmação de entrega
 
@@ -59,9 +59,9 @@ Na máquina da staff, carregue `SESSION_SECRET` no ambiente por seu gerenciador 
 node generate-session.mjs WARP-7K3Q 15
 ```
 
-Sem argumentos, a ferramenta gera um código aleatório. O prazo padrão é 15 minutos; são aceitos 1–60 minutos. A saída contém o código público e o token privado destinado ao jogador durante a call. Não publique essa saída, não a cole na descrição Roblox e não a salve em logs. O gerador não imprime o segredo mestre. Remova `SESSION_SECRET` do ambiente após o uso conforme os procedimentos da staff.
+Sem argumentos, a ferramenta gera um código aleatório. O prazo padrão é 15 minutos, com intervalo aceito de 1 a 60 minutos. A saída contém o código público e um token privado. Não publique essa saída, não a cole na descrição Roblox e não a salve em logs. O gerador não imprime o segredo mestre. Remova `SESSION_SECRET` do ambiente após o uso conforme os procedimentos da staff.
 
-O jogador informa `--session-code WARP-7K3Q` no scanner e fornece o token privado no prompt protegido ou em `WARP_SESSION_TOKEN`. O token autoriza apenas um relatório por código, com expiração. O relay não aceita o código público como autenticação e não possui rota pública de emissão de tokens.
+Para integrações manuais existentes, a equipe pode configurar `--session-code WARP-7K3Q` junto de `WARP_SESSION_TOKEN` no ambiente. O scanner nunca pede esses valores no terminal. O token autoriza apenas um relatório por código, com expiração. O código público sozinho não autoriza envios.
 
 ## Protocolo do cliente
 

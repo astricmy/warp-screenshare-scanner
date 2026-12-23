@@ -153,7 +153,8 @@ class AutosaveTests(unittest.TestCase):
             save.assert_called_once()
             self.assertNotIn("profile_url", stdout.getvalue())
 
-    def test_viewer_requires_explicit_request_and_never_authorizes_delivery(self):
+    @patch("scan.can_deliver", return_value=True)
+    def test_viewer_requires_explicit_request_and_never_authorizes_delivery(self, _available):
         report = fixture()
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as stdout:
             args = SimpleNamespace(test=False, dry_run=False, output=Path(folder), direct=False)
@@ -169,14 +170,16 @@ class AutosaveTests(unittest.TestCase):
             self.assertNotIn("PRIVATE_RESULT", stdout.getvalue())
             self.assertNotIn("profile_url", stdout.getvalue())
 
-    def test_read_failure_and_invalid_answer_cannot_trigger_send(self):
+    @patch("scan.can_deliver", return_value=True)
+    def test_read_failure_and_invalid_answer_cannot_trigger_send(self, _available):
         args = SimpleNamespace(test=False, dry_run=False, output=None, direct=False)
         with redirect_stdout(io.StringIO()), patch("scan.save_report", return_value=True), \
                 patch("scan.ui.open_text", return_value=False), patch("builtins.input", side_effect=["ver", "?", "não"]), \
                 patch("scan.deliver", side_effect=AssertionError):
             self.assertEqual(scan.finish_report(fixture(), [], args), 0)
 
-    def test_positive_answer_sends_without_opening_viewer(self):
+    @patch("scan.can_deliver", return_value=True)
+    def test_positive_answer_sends_without_opening_viewer(self, _available):
         args = SimpleNamespace(test=False, dry_run=False, output=None, direct=False)
         report = fixture()
         with redirect_stdout(io.StringIO()), patch("scan.save_report", return_value=True), \

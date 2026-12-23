@@ -3,7 +3,6 @@
 import argparse
 import base64
 import secrets
-import getpass
 import json
 import os
 from pathlib import Path
@@ -36,7 +35,7 @@ def arguments(argv=None):
     parser.add_argument("--max-file-kb",type=positive,default=512)
     parser.add_argument("--max-files",type=positive,default=2000)
     parser.add_argument("--max-seconds",type=positive,default=30)
-    parser.add_argument("--session-code",default="")
+    parser.add_argument("--session-code", default="", help="Código público opcional para uma sessão específica")
     parser.add_argument("--nick",default="")
     parser.add_argument("--expected-nick",default="")
     parser.add_argument("--discord", "--discord-user", dest="discord_user", default="",
@@ -151,31 +150,42 @@ def save_report(report, destination=None, captures=None):
     return False
 
 
+def prepare_session(args):
+    """O scan local usa o scan_id do relatório. Só o convite cria uma sessão automática."""
+    args.verify_ownership = bool(args.nick and args.session_code)
+    if not args.session_code and not args.dry_run and saved_invite():
+        args.session_code = "WARP-" + secrets.token_hex(8).upper()
+
+
+def can_deliver(report, direct):
+    if direct:
+        return True
+    return bool(report.get("session_code") and os.environ.get("WARP_RELAY_URL", config.RELAY_URL)
+                and (os.environ.get("WARP_SESSION_TOKEN") or saved_invite()))
+
+
 def deliver(report, captures, direct):
-    """Obtém a imagem pública somente após a confirmação de envio."""
-    if not direct and not os.environ.get("WARP_RELAY_URL", config.RELAY_URL):
-        print("Discord indisponível: a staff ainda precisa configurar o endereço de entrega (WARP_RELAY_URL).")
+    """Obtém a imagem pública somente após confirmação e com envio configurado."""
+    if not can_deliver(report, direct):
+        print("Envio ao Discord não configurado. Nenhum relatório enviado.")
         return False
-    if not direct and not report.get("session_code"):
-        print("Discord indisponível: inicie com --session-code e o código WARP fornecido pela staff.")
-        return False
+    token = os.environ.get("WARP_SESSION_TOKEN", "") if not direct else ""
+    if not direct and not token:
+        invite = saved_invite()
+        if not invite:
+            print("Envio ao Discord indisponível.")
+            return False
+        try:
+            token = cloud_token(invite, report["session_code"])
+        except (OSError, ValueError, KeyError, TypeError):
+            print("Não foi possível autorizar o envio ao Discord. Confira a configuração e a conexão.")
+            return False
     identity = next((m.get("data", {}) for m in report.get("modules", [])
                      if m.get("module") == "M2" and m.get("status") in {"OK", "PARCIAL"}), {})
     uid = identity.get("userId")
     avatar = None
     if type(uid) is int and identity.get("profile_url") == f"https://www.roblox.com/users/{uid}/profile":
         avatar = fetch_headshot(uid)
-    token = os.environ.get("WARP_SESSION_TOKEN", "") if not direct else ""
-    if not direct and not token:
-        invite = saved_invite()
-        if invite:
-            try:
-                token = cloud_token(invite, report["session_code"])
-            except (OSError, ValueError, KeyError, TypeError):
-                print("A nuvem não autorizou o envio. Confira o convite e a conexão. O relatório continua no aparelho.")
-                return False
-        else:
-            token = getpass.getpass("Token privado da sessão: ")
     try:
         if avatar:
             try:
@@ -201,6 +211,9 @@ def finish_report(report, captures, args):
         if args.test and not args.output:
             print("Simulação concluída. Use --output para salvar o exemplo.")
         print("Nenhum envio ao Discord.")
+    elif not can_deliver(report, args.direct):
+        ui.step(10, "Verificação local concluída" if saved else "Falha ao salvar o relatório")
+        print("Envio ao Discord não configurado. Nenhum relatório enviado.")
     else:
         ui.step(10, "Envio opcional")
         review_path = None
@@ -224,12 +237,10 @@ def main(argv=None):
     ui.banner(args.plain)
     if args.test:
         print("DEMONSTRAÇÃO com dados fictícios. Para verificar o aparelho, execute warp-scan --adb sem --test.")
-    elif not args.dry_run and not args.direct and not os.environ.get("WARP_RELAY_URL", config.RELAY_URL):
-        print("Verificação local disponível. Envio ao Discord indisponível: o endereço de entrega da staff não está configurado.")
     if not args.test and os.name!="posix":
         print("Coleta disponível somente no Android/Termux. Use --test neste computador.")
         return 2
-    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","memory_scan","deep_system","frida_probe","ai_analysis","cloud_verification","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen()
+    consent=dict.fromkeys(("clipboard","files","installed_apps","kernel_inventory","memory_scan","deep_system","frida_probe","ai_analysis","cloud_verification","discord","screenshot","network_tests"),False) if args.test else ui.consent_screen(dry_run=args.dry_run)
     if consent is None:
         print("Consentimento recusado. Nenhum dado foi coletado.")
         ui.banner(args.plain)
@@ -253,7 +264,7 @@ def main(argv=None):
     else:
         from warp_scanner import privilege, roblox, identity, cheats, traces, downloads_browser, environment, processes, scripts_clipboard, device_history, authenticity, network, package_exports, anti_bypass, deep_system
         package_exports.select(ctx, ui.yes_no)
-        args.verify_ownership = bool(args.nick)
+        prepare_session(args)
         identity.ask_profiles(args, consent.get("discord"), ui.text_answer)
         if consent.get("browser_history") and not args.history_export:
             args.history_export = ui.text_answer("Caminho da exportação do histórico (Enter para pular): ")
@@ -268,11 +279,6 @@ def main(argv=None):
             print("ALERTA: root confirmado. Consultas privilegiadas restritas às etapas autorizadas.")
         signatures,signatures_status,signatures_digest=load_signatures(config.BASE_DIR,local_only=args.dry_run)
         ctx.signatures=signatures
-        if not args.session_code and saved_invite():
-            args.session_code = "WARP-" + secrets.token_hex(8).upper()
-        if not args.session_code:
-            code=input("Código público da sessão fornecido pela staff (WARP-...): ").strip()
-            args.session_code=code if re.fullmatch(r"WARP-[A-Z0-9]{4,24}",code) else ""
         if args.verify_ownership and args.session_code and args.nick:
             print(f"Coloque {args.session_code} temporariamente na descrição pública do perfil do Roblox.")
             input("Pressione Enter quando estiver pronto para consultar o perfil: ")

@@ -14,17 +14,17 @@ python scan.py --test --plain --output demonstracao
 
 No celular, instale o Termux e o aplicativo complementar Termux:API pela mesma fonte. O pacote de terminal `termux-api` e o aplicativo Android correspondente são necessários para usar o clipboard pelo Termux. [Instalação oficial do Termux](https://github.com/termux/termux-app#installation) · [Termux:API](https://github.com/termux/termux-api)
 
-Para instalar a versão `v0.6.0` do WARP no Termux, execute
+Após a publicação da versão `v0.6.1`, instale o WARP no Termux com
 
 ```sh
-pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.6.0/install.sh | bash
+pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.6.1/install.sh | bash
 ```
 
 Para inspecionar o instalador primeiro:
 
 ```sh
 pkg install -y curl
-curl -fsSLo install.sh https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.6.0/install.sh
+curl -fsSLo install.sh https://raw.githubusercontent.com/astricmy/warp-screenshare-scanner/v0.6.1/install.sh
 less install.sh
 bash install.sh
 warp-scan --test
@@ -36,11 +36,11 @@ A instalação padrão inclui `aapt` para identificar o aplicativo no manifesto 
 
 ## Sessão acompanhada
 
-1. Com o convite fixo configurado pela staff na instalação, a Cloudflare autoriza cada envio automaticamente após a confirmação. No modo manual, a staff gera um **código público de sessão** e um **token privado de envio** com o gerador do Worker. O jogador coloca somente o código público na descrição do perfil do Roblox.
-2. Para uma verificação real no Termux, execute `warp-scan --adb`. Se a staff fornecer um código de sessão, acrescente `--session-code WARP-...`. O modo `--test` usa uma amostra fictícia e nunca envia ao Discord.
+1. Execute `warp-scan --adb` no Termux. O scanner verifica o aparelho sem pedir código de sessão ou token da staff. O pareamento do Android ainda pode pedir o código de seis dígitos exibido no próprio celular. O modo `--test` usa uma amostra fictícia e nunca envia ao Discord.
+2. O scanner salva TXT e JSON no aparelho. Sem configuração de envio, a verificação termina nessa etapa. Com um convite válido já salvo pela equipe, a sessão é criada automaticamente e o jogador escolhe se quer enviar o relatório. As perguntas de IA e VirusTotal só aparecem quando há convite configurado e o modo permite essas consultas.
 3. Digite seu **nome de usuário do Roblox** e, se autorizado, o **nome de usuário do Discord**. Enter pula o campo. O scanner procura o perfil público do Roblox. Para incluir o link do Discord, informe também o ID numérico da conta (no Discord, ative o Modo desenvolvedor e use **Copiar ID de usuário** no perfil). O jogador declara a identidade do Discord; o ID permite montar o link. Os nicks funcionam no Termux sem ADB.
 4. Se autorizar uma captura, use **VER** para abrir a lista numerada de caminhos em um leitor local. Volte ao Termux e informe o número do arquivo. A captura exige nova autorização e revisão da imagem inteira.
-5. O Termux mostra onde salvou o TXT. Na etapa de envio, **V** abre o relatório no leitor que você escolher. Volte ao Termux e digite **S** para compartilhar com a equipe ou **N** para manter os arquivos apenas no aparelho. Ao terminar, remova o código da descrição e desligue a depuração sem fio. [Guia de ADB do Android](https://developer.android.com/tools/adb)
+5. O Termux mostra onde salvou o TXT. Quando o envio está configurado, **V** abre o relatório no leitor que você escolher. Volte ao Termux e digite **S** para compartilhar com a equipe ou **N** para manter os arquivos apenas no aparelho. Ao terminar, desligue a depuração sem fio. [Guia de ADB do Android](https://developer.android.com/tools/adb)
 
 | Opção | Efeito |
 |---|---|
@@ -54,7 +54,7 @@ A instalação padrão inclui `aapt` para identificar o aplicativo no manifesto 
 | `--mvt-packages ARQUIVO.json` | Compara instalador e versão do Roblox com a exportação do MVT em Download, se autorizado |
 | `--max-file-kb N` | Limite de texto/Lua por arquivo, padrão de 512 KiB |
 | `--max-files N`, `--max-seconds N` | Limites da caminhada e da análise de arquivos |
-| `--nick`, `--expected-nick`, `--session-code` | Perfil e sessão esperados pela staff |
+| `--nick`, `--expected-nick`, `--session-code` | Opcionais. Para conferir a posse do Roblox pela descrição do perfil, passe `--nick` e `--session-code` juntos. Remova o código depois da consulta. |
 | `--discord` ou `--discord-user`, `--discord-id` | Nome e ID opcional informados pela pessoa, sem verificação de posse; não acessa o app Discord |
 | `--output DIRETORIO` | Escolhe a pasta dos relatórios e salva ali a eventual captura aprovada; em `--test`, permite guardar a demonstração |
 | `--direct` | Modo de bancada, requer `WARP_WEBHOOK_URL` no ambiente |

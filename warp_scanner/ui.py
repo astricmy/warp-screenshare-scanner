@@ -73,7 +73,7 @@ def yes_no(prompt, *, review_path=None):
     return choice(prompt + suffix, {"s", "sim"}, {"n", "não", "nao"}, review_path=review_path)
 
 
-def consent_screen():
+def consent_screen(*, dry_run=False):
     step(1,"Consentimento")
     print(textwrap.dedent("""\
     WARP  /  Verificação acompanhada
@@ -84,7 +84,7 @@ def consent_screen():
       para conferir memória e bibliotecas.
       A leitura da RAM só ocorre com sua autorização.
     • Perfil público do Roblox, se informado.
-      O código na descrição confirma a posse.
+      A confirmação de posse é opcional.
 
     Escolha as permissões a seguir. Recusar uma
     etapa deixa essa parte sem verificação.
@@ -97,6 +97,8 @@ def consent_screen():
     """))
     if not choice("Digite ACEITO para continuar ou RECUSO para sair: ", {"aceito", "s", "sim"}, {"recuso", "n", "não", "nao"}):
         return None
+    from .discord import saved_invite
+    cloud = not dry_run and bool(saved_invite())
     return {"clipboard":yes_no("Autoriza uma leitura do clipboard atual?"),
             "files":yes_no("Arquivos • Examinar nomes, datas, hashes, textos, scripts e logs nas pastas autorizadas, incluindo Download e Roblox? A busca por nomes .tas inclui todas as áreas acessíveis, apps, sistema, SD e USB. Caminhos encontrados entram no relatório."),
             "installed_apps":yes_no("Autoriza consultar os nomes dos apps instalados para procurar executores, clones do Roblox e ferramentas de ocultação? Só correspondências entram no relatório."),
@@ -104,8 +106,8 @@ def consent_screen():
             "memory_scan":yes_no("Memória • Com root, procurar na RAM do Roblox nomes de funções usadas por executores? Só nomes e contagens entram no relatório."),
             "deep_system":yes_no("Varredura profunda • Com ADB, Shizuku ou root, examinar o APK instalado do Roblox, falhas registradas, apps abertos recentemente, janelas flutuantes e binários em /data/local/tmp? Com root, também a pasta privada do Roblox e configurações de hook. Só correspondências e contagens entram no relatório."),
             "frida_probe":yes_no("Frida • Verificar processos, sockets, bibliotecas e até 250 linhas de log do jogo? Sem injeção nem envio de logs brutos."),
-            "cloud_verification":yes_no("Verificação • Enviar à equipe os hashes SHA-256 dos arquivos suspeitos (consulta no VirusTotal) e um resumo técnico dos achados (pacotes, bibliotecas, certificados, nomes de arquivos) para revisão por IA? Nenhum arquivo sai do celular. A revisão pode confirmar ou descartar achados."),
-            "ai_analysis":yes_no("IA • Enviar apenas totais, pontuação e cobertura à OpenAI via servidor da equipe? Pode consumir créditos."),
+            "cloud_verification":cloud and yes_no("Verificação • Enviar à equipe os hashes SHA-256 dos arquivos suspeitos (consulta no VirusTotal) e um resumo técnico dos achados (pacotes, bibliotecas, certificados, nomes de arquivos) para revisão por IA? Nenhum arquivo sai do celular. A revisão pode confirmar ou descartar achados."),
+            "ai_analysis":cloud and yes_no("IA • Enviar apenas totais, pontuação e cobertura à OpenAI via servidor da equipe? Pode consumir créditos."),
             "discord":yes_no("Quer informar seu nick do Discord para o relatório?"),
             "browser_history":yes_no("Quer selecionar um histórico exportado do Chrome para contar visitas a Pastebin e MediaFire?"),
             "boot_history":yes_no("Autoriza consultar eventos e motivos de inicialização e encerramento das últimas 24 h, além das datas dos registros de recuperação e manutenção do armazenamento? O relatório guarda categorias, contagens e horários."),

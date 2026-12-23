@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.6.1 — Verificação local sem código da staff
+
+- O scanner salva TXT e JSON sem solicitar código de sessão ou token no terminal.
+- Com convite configurado, mantém a sessão automática e a confirmação de envio ao Discord.
+- A verificação de posse pelo perfil só pede uma alteração na descrição com `--nick` e `--session-code` explícitos.
+
 ## 0.6.0 — Verificação dos achados com VirusTotal e IA
 
 - Com autorização própria, os achados suspeitos são verificados na nuvem: o celular calcula o SHA-256 dos arquivos (APK instalado, APKs, `.so`, scripts, binários de `/data/local/tmp`) e envia só hashes e metadados técnicos. Nenhum arquivo sai do aparelho.

@@ -31,5 +31,5 @@ class ManualProfilesTests(unittest.TestCase):
         self.assertEqual(result["status"], "PARCIAL")
 
     def test_missing_relay_does_not_prompt_for_token(self):
-        with patch.dict("os.environ", {"WARP_RELAY_URL":""}), patch("scan.getpass.getpass", side_effect=AssertionError):
+        with patch.dict("os.environ", {"WARP_RELAY_URL":""}), patch("getpass.getpass", side_effect=AssertionError):
             self.assertFalse(scan.deliver({}, [], False))
